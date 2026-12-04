@@ -48,8 +48,12 @@ const displayPosition = computed(() => seekPosition.value ?? props.position);
 const endTimeLabel = computed(() => {
   if (!props.duration) return "0:00";
 
+  const remainingSeconds = Math.max(
+    0,
+    Math.floor(props.duration) - Math.floor(displayPosition.value),
+  );
   return settingsStore.player.showRemainingTime
-    ? `-${msToHMS((props.duration - displayPosition.value) * 1000)}`
+    ? `-${msToHMS(remainingSeconds * 1000)}`
     : msToHMS(props.duration * 1000);
 });
 
