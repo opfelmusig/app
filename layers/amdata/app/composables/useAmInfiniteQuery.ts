@@ -30,7 +30,7 @@ export default function useAmInfiniteQuery<TPage, TParam>(
 
   function loadMore() {
     if (query.asyncStatus.value === "loading" || query.error.value || !hasNextPage.value) return;
-    void query.loadNextPage({ cancelRefetch: false });
+    query.loadNextPage({ cancelRefetch: false });
   }
 
   return { ...query, hasNextPage, loadMore };

@@ -67,7 +67,10 @@ export const usePlaybackStore = defineStore("opfelmusig:playback-store", () => {
     start: delaySeekSpinner,
     stop: clearSeekSpinnerDelay,
   } = useTimeoutFn(() => undefined, 150, { immediate: false });
-  const loading = computed(() => status.value === "loading" && !delayingSeekSpinner.value);
+  const loading = computed(
+    () =>
+      queueStore.loadingStationTrack || (status.value === "loading" && !delayingSeekSpinner.value),
+  );
   const playing = computed(() => status.value === "playing" && !paused.value);
   const duration = ref(0);
   const clock = usePlaybackClock(duration);
@@ -201,7 +204,10 @@ export const usePlaybackStore = defineStore("opfelmusig:playback-store", () => {
   }
 
   function play() {
-    if (!queueStore.current) return;
+    if (!queueStore.current) {
+      if (queueStore.nowPlaying?.type === "stations") queueStore.next();
+      return;
+    }
     if (!session) return load();
     if (!paused.value) return;
     paused.value = false;

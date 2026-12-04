@@ -4,10 +4,11 @@ export const useMiniplayerStore = defineStore("opfelmusig:miniplayer-store", () 
   const log = logger.withTag("miniplayer");
 
   const layout = ref<MiniplayerLayout>("default");
-  const track = ref<AmSong | null>(null);
+  const resource = ref<MiniplayerPlayback["resource"]>(null);
   const paused = ref(true);
   const loading = ref(false);
 
+  const track = computed(() => (resource.value?.type === "stations" ? null : resource.value));
   const duration = computed(() => (track.value?.attributes.durationInMillis ?? 0) / 1000);
 
   const clock = usePlaybackClock(duration);
@@ -28,11 +29,22 @@ export const useMiniplayerStore = defineStore("opfelmusig:miniplayer-store", () 
   }
 
   function setPlayback(playback: MiniplayerPlayback) {
-    track.value = playback.track;
+    resource.value = playback.resource;
     loading.value = playback.loading;
     paused.value = playback.paused;
     updatePosition(playback.position);
   }
 
-  return { layout, track, position, paused, loading, updatePosition, setLayout, setPlayback };
+  return {
+    layout,
+    resource,
+    track,
+    duration,
+    position,
+    paused,
+    loading,
+    updatePosition,
+    setLayout,
+    setPlayback,
+  };
 });

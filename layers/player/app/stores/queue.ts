@@ -21,10 +21,20 @@ export const useQueueStore = defineStore(
     const index = ref<number | null>(null);
     const isLooping = ref(true);
     const isShuffling = ref(false);
-    const requestedStation = ref<AmCatalogStation | null>(null);
-    let pendingStationEntry: string | undefined;
+    const waitingForStationTrack = ref(false);
+    const stationRequest = shallowRef<symbol>();
 
-    const isStation = computed(() => context.value?.type === "stations");
+    const station = computed(() => (context.value?.type === "stations" ? context.value : null));
+    const isStation = computed(() => station.value !== null);
+    const stationPlaceholder = computed(() =>
+      waitingForStationTrack.value ? station.value : null,
+    );
+    const loadingStationTrack = computed(
+      () => !!stationPlaceholder.value && !!stationRequest.value,
+    );
+    const requestedStation = computed(() =>
+      index.value === null && loadingStationTrack.value ? stationPlaceholder.value : null,
+    );
 
     const inContext = computed(
       () =>
@@ -81,20 +91,19 @@ export const useQueueStore = defineStore(
     }
 
     function play(track: AmSong) {
-      requestedStation.value = null;
+      stationRequest.value = undefined;
       contextQueue.value = [];
-      index.value = null;
       context.value = null;
       resetShuffle();
 
       queue.value = [createQueueFromTrack(track)];
-      index.value = findPlayableIndex(0);
+      select(findPlayableIndex(0));
     }
 
     function playContext(createContext: CreateQueueContext, shouldShuffle: boolean = false) {
-      requestedStation.value = null;
+      stationRequest.value = undefined;
       queue.value = [];
-      index.value = null;
+      select(null);
 
       context.value = createContext.context;
       contextQueue.value = createQueueFromTracks(createContext.tracks, true);
@@ -110,37 +119,44 @@ export const useQueueStore = defineStore(
     }
 
     async function playStation(station: AmCatalogStation) {
-      requestedStation.value = station;
+      if (requestedStation.value?.id === station.id) return;
+      playContext({ context: station, index: 0, tracks: [] });
+      waitingForStationTrack.value = true;
+      await fetchStationTracks(2);
+    }
 
+    async function fetchStationTracks(limit = 1) {
+      const activeStation = station.value;
+      if (!activeStation || stationRequest.value) return;
+
+      const request = Symbol();
+      stationRequest.value = request;
       try {
-        const songs = await getTracks(station, 2);
-
-        if (requestedStation.value?.id !== station.id) {
-          return;
+        const songs = await getTracks(activeStation, limit);
+        if (stationRequest.value !== request) return;
+        if (!songs.some((song) => song.attributes.playParams)) {
+          throw new Error("The station did not return any playable songs");
         }
 
-        playContext(
-          {
-            context: station,
-            index: 0,
-            tracks: songs,
-          },
-          false,
-        );
+        contextQueue.value.push(...createQueueFromTracks(songs, true));
+        if (waitingForStationTrack.value) select(findPlayableIndex((index.value ?? -1) + 1));
       } catch (cause) {
-        if (requestedStation.value?.id !== station.id) return;
+        if (stationRequest.value !== request) return;
 
         log.error("Failed to fetch station tracks", { cause });
-        toast.add({ title: "Unable to play station", description: String(cause), color: "error" });
+        toast.add({
+          title: index.value === null ? "Unable to play station" : "Unable to load next song",
+          description: String(cause),
+          color: "error",
+        });
+      } finally {
+        if (stationRequest.value === request) stationRequest.value = undefined;
       }
-
-      requestedStation.value = null;
     }
 
     function clear() {
-      requestedStation.value = null;
-      pendingStationEntry = undefined;
-      index.value = null;
+      stationRequest.value = undefined;
+      select(null);
       queue.value = [];
       context.value = null;
       contextQueue.value = [];
@@ -152,15 +168,16 @@ export const useQueueStore = defineStore(
 
       const entries = createQueueFromTracks(tracks);
 
-      if (!current.value) {
+      const currentId = selectedEntry.value?.id;
+      if (!currentId) {
         const start = isShuffling.value ? shuffledQueue.value.length : queue.value.length;
         queue.value.push(...entries);
         if (isShuffling.value) shuffledQueue.value.push(...entries);
-        index.value = findPlayableIndex(start);
+        const target = findPlayableIndex(start);
+        if (target !== null) select(target);
         return;
       }
 
-      const currentId = current.value?.id;
       const currentContextIndex = contextQueue.value.findIndex((entry) => entry.id === currentId);
       if (currentContextIndex >= 0) {
         queue.value.push(...contextQueue.value.splice(0, currentContextIndex + 1));
@@ -169,6 +186,7 @@ export const useQueueStore = defineStore(
       const currentQueueIndex = queue.value.findIndex((entry) => entry.id === currentId);
       queue.value.splice(currentQueueIndex + 1, 0, ...entries);
       if (isShuffling.value) shuffledQueue.value.splice(index.value! + 1, 0, ...entries);
+      if (waitingForStationTrack.value) next();
     }
 
     function playAfter(tracks: AmSong[]) {
@@ -179,15 +197,25 @@ export const useQueueStore = defineStore(
       if (isShuffling.value) shuffledQueue.value.push(...entries);
     }
 
+    function select(target: number | null) {
+      index.value = target;
+      waitingForStationTrack.value = false;
+    }
+
     function next() {
       const nextIndex = findPlayableIndex((index.value ?? -1) + 1);
-      if (isStation.value && nextIndex === null && current.value) return;
-      index.value = nextIndex;
+      if (isStation.value && nextIndex === null) {
+        waitingForStationTrack.value = true;
+        fetchStationTracks();
+        return;
+      }
+      select(nextIndex);
     }
 
     function previous() {
       if (index.value === null) return;
-      index.value = findPlayableIndex(index.value - 1, -1) ?? findPlayableIndex(0);
+      if (waitingForStationTrack.value) select(index.value);
+      else select(findPlayableIndex(index.value - 1, -1) ?? findPlayableIndex(0));
     }
 
     function clearQueue() {
@@ -200,6 +228,8 @@ export const useQueueStore = defineStore(
 
     function clearContext() {
       if (!inContext.value) {
+        stationRequest.value = undefined;
+        waitingForStationTrack.value = false;
         context.value = null;
         contextQueue.value = [];
         return;
@@ -219,7 +249,7 @@ export const useQueueStore = defineStore(
       const nextIndex = findEntryIndex(id);
       if (nextIndex < 0) return;
 
-      index.value = findPlayableIndex(nextIndex);
+      select(findPlayableIndex(nextIndex));
     }
 
     function deleteEntry(id: string) {
@@ -294,7 +324,7 @@ export const useQueueStore = defineStore(
       else shuffle();
     }
 
-    const current = computed(() => {
+    const selectedEntry = computed(() => {
       if (index.value === null) return null;
 
       if (isShuffling.value) return shuffledQueue.value[index.value] ?? null;
@@ -304,6 +334,9 @@ export const useQueueStore = defineStore(
       if (contextIndex.value === null) return null;
       else return contextQueue.value[contextIndex.value] ?? null;
     });
+
+    const current = computed(() => (waitingForStationTrack.value ? null : selectedEntry.value));
+    const nowPlaying = computed(() => current.value?.entry ?? stationPlaceholder.value);
 
     const currentQueue = computed(() => {
       if (isShuffling.value) return shuffledQueue.value;
@@ -321,29 +354,8 @@ export const useQueueStore = defineStore(
         isStation.value && findPlayableIndex((index.value ?? -1) + 1) === null
           ? current.value?.id
           : undefined,
-      async (id) => {
-        const station = context.value;
-        if (!id || station?.type !== "stations") return;
-        if (pendingStationEntry && findEntryIndex(pendingStationEntry) >= 0) return;
-
-        pendingStationEntry = id;
-        try {
-          const songs = await getTracks(station);
-          if (context.value !== station || findEntryIndex(id) < 0) return;
-
-          contextQueue.value.push(...createQueueFromTracks(songs, true));
-        } catch (cause) {
-          if (context.value !== station || findEntryIndex(id) < 0) return;
-
-          log.error("Failed to fetch next station song", { cause });
-          toast.add({
-            title: "Unable to load next song",
-            description: String(cause),
-            color: "error",
-          });
-        } finally {
-          if (pendingStationEntry === id) pendingStationEntry = undefined;
-        }
+      (id) => {
+        if (id) fetchStationTracks();
       },
       { immediate: true },
     );
@@ -357,6 +369,7 @@ export const useQueueStore = defineStore(
       contextIndex,
       index,
       current,
+      nowPlaying,
       inContext,
       play,
       playContext,
@@ -378,6 +391,7 @@ export const useQueueStore = defineStore(
       maxDisplayedSongs,
       currentCount,
       requestedStation,
+      loadingStationTrack,
       isStation,
     };
   },

@@ -11,7 +11,8 @@ export default defineNuxtPlugin({
     const queueStore = useQueueStore();
     const { isOpen } = useMiniplayer();
 
-    const bridge = createWindowBridge("miniplayer", createMainHandlers());
+    const handlers = createMainHandlers();
+    const bridge = createWindowBridge("miniplayer", handlers);
 
     watch(
       () => settingsStore.player.miniplayerLayout,
@@ -26,19 +27,14 @@ export default defineNuxtPlugin({
     watch(
       [
         () => queueStore.current?.id,
-        () => queueStore.current?.entry,
+        () => queueStore.nowPlaying,
         () => playbackStore.paused,
         () => playbackStore.loading,
       ],
       () => {
         if (!isOpen.value) return;
         bridge
-          .setPlayback({
-            track: queueStore.current?.entry ?? null,
-            loading: playbackStore.loading,
-            paused: playbackStore.paused,
-            position: playbackStore.position,
-          })
+          .setPlayback(handlers.sync().playback)
           .catch((cause) => log.error("Could not update miniplayer playback", { cause }));
       },
     );

@@ -2,7 +2,7 @@ import { emitTo } from "@tauri-apps/api/event";
 import { createBirpc, type BirpcReturn } from "birpc";
 
 export interface MiniplayerPlayback {
-  track: AmSong | null;
+  resource: AmSong | AmCatalogStation | null;
   position: number;
   paused: boolean;
   loading: boolean;

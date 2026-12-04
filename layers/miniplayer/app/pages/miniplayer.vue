@@ -10,7 +10,7 @@
     </button>
 
     <div
-      v-if="!track"
+      v-if="!resource"
       class="flex size-full items-center justify-center gap-2 text-xs text-white/50"
       data-tauri-drag-region
     >
@@ -20,7 +20,7 @@
 
     <template v-else>
       <AMArtworkWrapper
-        :resource="track"
+        :resource
         context="grid"
         :class="
           artworkLayout ? 'absolute inset-0 size-full rounded-none' : 'size-20 w-20 rounded-none'
@@ -45,12 +45,12 @@
           :class="!artworkLayout && !isMacos ? 'pr-5' : ''"
           data-tauri-drag-region
         >
-          <OMScrollingTextGroup :key="track.id" class="pointer-events-none min-w-0">
+          <OMScrollingTextGroup :key="resource.id" class="pointer-events-none min-w-0">
             <OMScrollingText class="text-sm font-semibold">{{
-              track.attributes.name
+              resource.attributes.name
             }}</OMScrollingText>
             <OMScrollingText
-              v-if="artworkLayout && track.attributes.artistName"
+              v-if="artworkLayout && track?.attributes.artistName"
               class="text-xs text-white/60"
             >
               {{ track.attributes.artistName }}
@@ -59,10 +59,10 @@
         </div>
 
         <PlayerProgress
-          :key="track.id"
+          :key="resource.id"
           :position
           :duration
-          :disabled="loading"
+          :disabled="loading || !track"
           size="xs"
           class="gap-2 text-[10px] text-white/60"
           data-tauri-drag-region
@@ -90,9 +90,9 @@ definePageMeta({ layout: false });
 const { $mainBridge } = useNuxtApp();
 const log = logger.withTag("miniplayer");
 const miniplayerStore = useMiniplayerStore();
-const { layout, track, position, paused, loading } = storeToRefs(miniplayerStore);
+const { layout, resource, track, duration, position, paused, loading } =
+  storeToRefs(miniplayerStore);
 const artworkLayout = computed(() => layout.value === "artwork");
-const duration = computed(() => (track.value?.attributes.durationInMillis ?? 0) / 1000);
 
 function run(action: "previous" | "toggle" | "next") {
   $mainBridge[action]().catch((cause) =>
@@ -118,7 +118,7 @@ useKeybind([
       ignoreRepeat: true,
       ignoreIfEditable: true,
       when: ({ event }) =>
-        !!track.value &&
+        !!resource.value &&
         !loading.value &&
         !(event.target instanceof Element && event.target.closest("button")),
     },

@@ -9,7 +9,7 @@
       >
         <AMArtworkWrapper
           v-slot="{ iconClass }"
-          :resource
+          :resource="nowPlaying"
           context="player"
           class="transition-[scale,opacity]"
           :class="playbackStore.paused ? 'scale-90 opacity-80' : ''"
@@ -22,20 +22,21 @@
             </AMArtworkOverlay>
           </OMMenuButton>
         </AMArtworkWrapper>
-        <template v-if="resource">
+        <template v-if="nowPlaying">
           <OMScrollingTextGroup class="flex w-full min-w-0 flex-1 flex-col overflow-hidden">
             <OMScrollingText class="text-sm">
               <div class="flex items-center gap-2">
-                <span>{{ resource.attributes.name }}</span>
-                <OMStar v-if="resource.attributes.personalRating === 1" />
+                <span>{{ nowPlaying.attributes.name }}</span>
+                <OMStar v-if="resource?.attributes.personalRating === 1" />
               </div>
             </OMScrollingText>
             <OMScrollingText
               v-if="
-                resource.attributes.artists.length ||
-                resource.attributes.artistName ||
-                resource.attributes.albums.length ||
-                resource.attributes.albumName
+                resource &&
+                (resource.attributes.artists.length ||
+                  resource.attributes.artistName ||
+                  resource.attributes.albums.length ||
+                  resource.attributes.albumName)
               "
               class="text-xs text-muted"
             >
@@ -122,6 +123,7 @@ import { withQuery } from "ufo";
 const queueStore = useQueueStore();
 const playbackStore = usePlaybackStore();
 const settingsStore = useSettingsStore();
+const nowPlaying = computed(() => queueStore.nowPlaying);
 const resource = computed(() => queueStore.current?.entry);
 const playbackSourceLink = computed(() => {
   const context = queueStore.context;

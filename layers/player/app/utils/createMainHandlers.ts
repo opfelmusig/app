@@ -12,7 +12,7 @@ export default function createMainHandlers(): MainFunctions {
       return {
         layout: settingsStore.player.miniplayerLayout,
         playback: {
-          track: queueStore.current?.entry ?? null,
+          resource: queueStore.nowPlaying,
           loading: playbackStore.loading,
           paused: playbackStore.paused,
           position: playbackStore.position,

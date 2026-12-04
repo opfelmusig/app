@@ -15,7 +15,7 @@
           class="absolute z-10 flex size-full h-full w-full items-center justify-center overflow-hidden blur-xl transition-[filter,opacity]"
           :style="{ maskImage: artworkMask }"
         >
-          <AMArtworkImage :src="getArtworkUrl(layer.resource.attributes.artwork, { width: 512 })" />
+          <AMArtworkImage :src="getArtworkUrl(layer.artwork, { width: 512 })" />
         </div>
         <div
           class="relative z-20 aspect-square h-full"
@@ -24,23 +24,21 @@
           @loadeddata.capture="revealArtwork(layer)"
         >
           <AMMediaEditorialVideo
-            :editorial-video="layer.resource.attributes.editorialVideo"
+            :editorial-video="layer.editorialVideo"
             variant="square"
             quality="highest"
             :paused="!settingsStore.immersive.isOpen"
             class="h-full transition-opacity [&_img]:object-cover"
           >
             <template #fallback>
-              <AMArtworkImage
-                :src="getArtworkUrl(layer.resource.attributes.artwork, { width: 2048 })"
-              />
+              <AMArtworkImage :src="getArtworkUrl(layer.artwork, { width: 2048 })" />
             </template>
           </AMMediaEditorialVideo>
         </div>
       </div>
       <AMMediaEditorialVideo
         v-else
-        :editorial-video="layer.resource.attributes.editorialVideo"
+        :editorial-video="layer.editorialVideo"
         variant="square"
         quality="highest"
         :paused="!settingsStore.immersive.isOpen"
@@ -49,9 +47,7 @@
         @loadeddata.capture="revealArtwork(layer)"
       >
         <template #fallback>
-          <AMArtworkImage
-            :src="getArtworkUrl(layer.resource.attributes.artwork, { width: 2048 })"
-          />
+          <AMArtworkImage :src="getArtworkUrl(layer.artwork, { width: 2048 })" />
         </template>
       </AMMediaEditorialVideo>
     </div>
@@ -67,21 +63,23 @@ import { getArtworkUrl } from "@opfelmusig/lib/helpers";
 const queueStore = useQueueStore();
 const settingsStore = useSettingsStore();
 
-interface ArtworkLayer {
+const media = computed(() => ({
+  artwork: queueStore.nowPlaying?.attributes.artwork,
+  editorialVideo: queueStore.current?.entry.attributes.editorialVideo,
+}));
+
+type ArtworkLayer = typeof media.value & {
   key: string;
-  resource: AmSong;
   visible: boolean;
-}
+};
 
 const layers = shallowRef<ArtworkLayer[]>([]);
 const artworkKey = computed(() => {
-  const attributes = queueStore.current?.entry.attributes;
-  const video =
-    attributes?.editorialVideo?.motionSquareVideo1x1 ??
-    attributes?.editorialVideo?.motionDetailSquare;
+  const { artwork, editorialVideo } = media.value;
+  const video = editorialVideo?.motionSquareVideo1x1 ?? editorialVideo?.motionDetailSquare;
 
   return JSON.stringify([
-    getArtworkUrl(attributes?.artwork, { width: 2048 }),
+    getArtworkUrl(artwork, { width: 2048 }),
     settingsStore.player.animatedArtwork ? video?.video : undefined,
   ]);
 });
@@ -89,13 +87,13 @@ const artworkKey = computed(() => {
 watch(
   artworkKey,
   (key) => {
-    const resource = queueStore.current?.entry;
+    const { artwork, editorialVideo } = media.value;
     const previous = layers.value.findLast((layer) => layer.visible);
     layers.value = previous ? [previous] : [];
 
-    if (resource?.attributes.editorialVideo || resource?.attributes.artwork) {
+    if (editorialVideo || artwork) {
       if (previous?.key === key) return;
-      layers.value = [...layers.value, { key, resource, visible: false }];
+      layers.value = [...layers.value, { key, artwork, editorialVideo, visible: false }];
     } else {
       layers.value = [];
     }

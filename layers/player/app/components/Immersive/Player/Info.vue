@@ -1,6 +1,6 @@
 <template>
   <OMScrollingTextGroup
-    v-if="resource"
+    v-if="nowPlaying"
     :key="expanded ? 'expanded' : 'collapsed'"
     class="flex w-full min-w-0 flex-1 flex-col overflow-hidden"
     :class="!expanded ? 'pointer-events-none' : ''"
@@ -11,8 +11,8 @@
         :class="expanded ? 'text-xl' : 'text-sm'"
       >
         <div class="flex items-center gap-2">
-          <span>{{ resource.attributes.name }}</span>
-          <OMStar v-if="resource.attributes.personalRating === 1" :large="expanded" />
+          <span>{{ nowPlaying.attributes.name }}</span>
+          <OMStar v-if="resource?.attributes.personalRating === 1" :large="expanded" />
         </div>
       </OMScrollingText>
       <UIcon
@@ -23,10 +23,11 @@
     </div>
     <OMScrollingText
       v-if="
-        resource.attributes.artists.length ||
-        resource.attributes.artistName ||
-        resource.attributes.albums.length ||
-        resource.attributes.albumName
+        resource &&
+        (resource.attributes.artists.length ||
+          resource.attributes.artistName ||
+          resource.attributes.albums.length ||
+          resource.attributes.albumName)
       "
       class="text-muted transition-opacity duration-150 ease-out"
       :class="expanded ? 'opacity-100' : 'pointer-events-none opacity-0'"
@@ -68,5 +69,6 @@ defineProps<{
 const queueStore = useQueueStore();
 const playbackStore = usePlaybackStore();
 
+const nowPlaying = computed(() => queueStore.nowPlaying);
 const resource = computed(() => queueStore.current?.entry);
 </script>
