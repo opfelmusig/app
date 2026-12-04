@@ -10,6 +10,7 @@
         v-model:search-term="search"
         placeholder="Add to playlist..."
         :groups
+        preserve-group-order
         :disabled="isLoading"
         :input="{ disabled: isLoading, fixed: true, ui: { base: 'text-sm' } }"
         :fuse="{
@@ -56,7 +57,7 @@
               ? "Loading playlists..."
               : playlistsError
                 ? "Could not load playlists."
-                : groups[0]?.items?.length
+                : editablePlaylists.length
                   ? "No playlists found."
                   : "No editable playlists."
           }}
@@ -79,18 +80,17 @@ const open = defineModel<boolean>("open", { default: false });
 const search = ref("");
 const pendingPlaylistId = ref<string>();
 
+const { playlists: playlistQuery, recentPlaylists, addSong } = usePlaylistRecents();
 const {
   data: playlists,
   isPending: playlistsPending,
   isLoading: playlistsLoading,
   error: playlistsError,
-} = useLibraryPlaylists();
+} = playlistQuery;
 const { isLoading: foldersLoading, error: foldersError } = useLibraryFolders();
 
-const mutations = useMutations();
 const { mutate, isLoading } = useMutation({
-  mutation: (playlistId: string) =>
-    mutations.addPlaylistTracks(playlistId, [{ id: props.song.id, type: props.song.type }]),
+  mutation: (playlistId: string) => addSong(props.song, playlistId),
   onSuccess: () => {
     open.value = false;
   },
@@ -102,21 +102,35 @@ function add(playlist: AmLibraryPlaylist) {
   mutate(playlist.id);
 }
 
-const groups = computed<CommandPaletteGroup[]>(() => [
-  {
-    id: "playlists",
-    items: (playlists.value ?? [])
-      .filter((playlist) => playlist.extras.canEdit)
-      .toSorted(byName)
-      .map((playlist) => ({
-        id: playlist.id,
-        label: playlist.attributes.name,
-        resource: playlist,
-        onSelect: (event: Event) => {
-          event.preventDefault();
-          add(playlist);
-        },
-      })),
-  },
-]);
+const editablePlaylists = computed(() =>
+  (playlists.value ?? []).filter((playlist) => playlist.extras.canEdit).toSorted(byName),
+);
+
+function playlistItem(playlist: AmLibraryPlaylist) {
+  return {
+    id: playlist.id,
+    label: playlist.attributes.name,
+    resource: playlist,
+    onSelect: (event: Event) => {
+      event.preventDefault();
+      add(playlist);
+    },
+  };
+}
+
+const groups = computed<CommandPaletteGroup[]>(() => {
+  const recent = search.value.trim() ? [] : recentPlaylists.value;
+  const recentIds = new Set(recent.map((playlist) => playlist.id));
+
+  return [
+    { id: "recent", label: "Recent", items: recent.map(playlistItem) },
+    {
+      id: "playlists",
+      label: recent.length ? "Other playlists" : undefined,
+      items: editablePlaylists.value
+        .filter((playlist) => !recentIds.has(playlist.id))
+        .map(playlistItem),
+    },
+  ];
+});
 </script>

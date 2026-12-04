@@ -18,6 +18,7 @@ export default defineNuxtPlugin({
     if (isMiniplayer) return {};
 
     const log = logger.withTag("auth");
+    const playlistRecents = usePlaylistRecentsStore();
 
     const developerToken = useQuery({
       key: ["apple-music", "developer-token"],
@@ -142,6 +143,7 @@ export default defineNuxtPlugin({
     async function login(newToken: string) {
       log.info("Login started");
 
+      playlistRecents.clear();
       await set(newToken);
       try {
         await prepareClient();
@@ -171,6 +173,7 @@ export default defineNuxtPlugin({
       await clearAuthentication();
       useQueueStore().clear();
       useHistoryStore().clear();
+      playlistRecents.clear();
 
       clearSessionStorage();
 

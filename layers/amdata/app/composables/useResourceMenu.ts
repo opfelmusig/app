@@ -38,6 +38,7 @@ export default function useResourceMenu(
     useResourcePlayback();
   const { copyLink } = useResourceSharing();
   const mutationClient = useMutations();
+  const { recentPlaylists, quickAdd, isQuickAdding } = usePlaylistRecents();
   const { pinnedIds } = useLibraryPins();
   const auth = useAuth();
   const overlay = useOverlay();
@@ -131,6 +132,14 @@ export default function useResourceMenu(
       }
 
       if (isSong) {
+        const lastPlaylist = recentPlaylists.value[0];
+        if (lastPlaylist) {
+          mutations.push({
+            label: `Add to “${lastPlaylist.attributes.name}”`,
+            disabled: isQuickAdding.value,
+            onSelect: () => quickAdd({ song: res, playlist: lastPlaylist }),
+          });
+        }
         mutations.push({
           label: "Add to playlist…",
           onSelect: () => {
