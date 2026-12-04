@@ -34,7 +34,7 @@ async function invalidateCache() {
   try {
     queryCache.cancelQueries({ active: false });
     for (const entry of queryCache.getEntries({ active: false })) queryCache.remove(entry);
-    await queryCache.invalidateQueries({ active: true });
+    await invalidateAndRefetchQueries(queryCache, queryCache.getEntries({ active: true }));
   } catch (cause) {
     logger.withTag("cache").error("Failed to invalidate cached data", { cause });
     cacheError.value = new Error("Could not invalidate the cache. Please try again.");

@@ -24,21 +24,8 @@ export class LibraryMutations {
     const startedAt = performance.now();
 
     try {
-      const results = await Promise.allSettled(
-        keys.map((key) =>
-          this.queryCache.invalidateQueries({
-            key,
-          }),
-        ),
-      );
-
-      const errors = results
-        .filter((result) => result.status === "rejected")
-        .map((result) => result.reason);
-
-      if (errors.length) {
-        throw new AggregateError(errors, "Could not invalidate queries");
-      }
+      const entries = keys.flatMap((key) => this.queryCache.getEntries({ key }));
+      await invalidateAndRefetchQueries(this.queryCache, entries);
 
       log.info("Invalidated queries", {
         keys,
