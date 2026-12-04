@@ -1,3 +1,20 @@
+## v0.2.16
+
+Added:
+
+- Toggle option for player clock to show either remaining or song length
+- Quick add to recently added playlist
+- Show playlist which had songs added recently at the top
+- Search shortcut for pages
+
+Changed:
+
+- Station now show a loading state while loading next songs instead of blocking song skipping
+
+Fixed:
+
+- Allow selecting technical informations to copy
+
 ## v0.2.15
 
 Added:
