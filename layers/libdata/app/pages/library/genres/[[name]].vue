@@ -11,6 +11,7 @@
           @click="descending = !descending"
         />
         <UInput
+          ref="search-input"
           v-model="search"
           fixed
           variant="soft"
@@ -101,6 +102,7 @@ const currentGenreAlbums = computed(() => {
 });
 
 const search = ref("");
+usePageSearch();
 
 const searchedGenres = useSearch(genres, search);
 

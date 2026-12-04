@@ -170,7 +170,7 @@ export default defineNuxtPlugin({
           },
         },
         {
-          keys: "ctrl-cmd+f",
+          keys: "ctrl-cmd+shift+f",
           run() {
             if (router.currentRoute.value.path !== "/search") return router.push("/search");
           },

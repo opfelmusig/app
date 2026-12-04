@@ -28,6 +28,7 @@
       </AMControlsFilters>
       <AMControlsColumns v-model="columns" :items="songColumns" />
       <UInput
+        ref="search-input"
         v-model="search"
         fixed
         variant="soft"
@@ -86,6 +87,8 @@ const {
 } = useFilters();
 
 const search = ref("");
+usePageSearch();
+
 const searchedSongs = useSearch(songs, search, songSearchKeys);
 
 const displayedSongs = computed(() => {

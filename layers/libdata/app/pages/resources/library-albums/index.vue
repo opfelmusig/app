@@ -20,6 +20,7 @@
         </AMControlsFiltersSection>
       </AMControlsFilters>
       <UInput
+        ref="search-input"
         v-model="search"
         fixed
         variant="soft"
@@ -49,6 +50,8 @@ import { libraryAlbumSorting } from "#layers/amdata/app/lib/controls/sorting";
 
 const { data: albums, isPending, error } = useLibraryAlbums();
 const search = ref("");
+usePageSearch();
+
 const searchedAlbums = useSearch(albums, search, albumSearchKeys);
 
 const {

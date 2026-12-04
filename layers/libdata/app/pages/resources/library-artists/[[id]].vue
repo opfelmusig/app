@@ -19,6 +19,7 @@
           </AMControlsFiltersSection>
         </AMControlsFilters>
         <UInput
+          ref="search-input"
           v-model="search"
           fixed
           variant="soft"
@@ -143,6 +144,8 @@ const artistGroups = computed(() =>
   groupLibraryArtists(artists.value ?? [], groupByCatalogId.value),
 );
 const search = ref("");
+usePageSearch();
+
 const searchedArtists = useSearch(artistGroups, search, [...artistSearchKeys, "names"]);
 
 const descending = ref(false);

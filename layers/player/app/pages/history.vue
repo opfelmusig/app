@@ -21,6 +21,7 @@
       </AMControlsFilters>
       <AMControlsColumns v-model="columns" :items="songColumns" />
       <UInput
+        ref="search-input"
         v-model="search"
         fixed
         variant="soft"
@@ -81,6 +82,8 @@ const {
 } = useFilters();
 
 const search = ref("");
+usePageSearch();
+
 const tracks = computed(() => historyStore.entries.map((entry) => entry.track));
 const searchedSongs = useSearch(tracks, search, songSearchKeys);
 const displayedEntries = computed(() => {

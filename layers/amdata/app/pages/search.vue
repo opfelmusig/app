@@ -123,6 +123,7 @@ const filter = useRouteQuery<SearchFilter>("filter", "all", {
 });
 const sections = ["songs", "albums", "artists", "playlists"] as const;
 const draft = ref(term.value);
+usePageSearch();
 
 watch(term, (value) => {
   draft.value = value;
@@ -186,12 +187,4 @@ function play(index: number) {
     },
   });
 }
-
-const searchInput = useTemplateRef("search-input");
-
-useKeybind({
-  keys: "ctrl-cmd+f",
-  run: () => searchInput.value?.inputRef?.focus(),
-  config: { prevent: true, ignoreRepeat: true },
-});
 </script>
