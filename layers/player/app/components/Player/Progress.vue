@@ -4,11 +4,9 @@
       cn('flex w-full min-w-0 items-center gap-4 text-xs text-muted tabular-nums', props.class)
     "
   >
-    <span class="pointer-events-none shrink-0">{{
-      msToHMS((seekPosition ?? position) * 1000)
-    }}</span>
+    <span class="pointer-events-none shrink-0">{{ msToHMS(displayPosition * 1000) }}</span>
     <USlider
-      :model-value="seekPosition ?? position"
+      :model-value="displayPosition"
       :min="0"
       :max="duration || 1"
       :step="0.1"
@@ -21,7 +19,12 @@
       @pointercancel="seekPosition = null"
       @keydown.capture.stop
     />
-    <span class="pointer-events-none shrink-0">{{ msToHMS(duration * 1000) }}</span>
+    <span
+      class="shrink-0 hover:text-highlighted"
+      @click="settingsStore.player.showRemainingTime = !settingsStore.player.showRemainingTime"
+    >
+      {{ endTimeLabel }}
+    </span>
   </div>
 </template>
 
@@ -37,8 +40,20 @@ const props = withDefaults(
   { size: "md", class: "" },
 );
 
-const emit = defineEmits<{ seek: [position: number] }>();
+const settingsStore = useSettingsStore();
+
 const seekPosition = ref<number | null>(null);
+
+const displayPosition = computed(() => seekPosition.value ?? props.position);
+const endTimeLabel = computed(() => {
+  if (!props.duration) return "0:00";
+
+  return settingsStore.player.showRemainingTime
+    ? `-${msToHMS((props.duration - displayPosition.value) * 1000)}`
+    : msToHMS(props.duration * 1000);
+});
+
+const emit = defineEmits<{ seek: [position: number] }>();
 
 function commitSeek() {
   if (seekPosition.value !== null) emit("seek", seekPosition.value);

@@ -45,6 +45,7 @@ export const useSettingsStore = defineStore(
       animatedArtwork: true,
       activityReporting: true,
       miniplayerLayout: "default" as MiniplayerLayout,
+      showRemainingTime: false,
     });
 
     const playback = reactive({

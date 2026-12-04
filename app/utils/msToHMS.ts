@@ -1,6 +1,8 @@
 export default function (ms?: number): string {
   if (!ms) return "0:00";
 
+  ms = Math.max(0, Math.abs(ms));
+
   const totalSeconds = Math.floor(ms / 1000);
 
   const hours = Math.floor(totalSeconds / 3600);
