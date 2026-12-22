@@ -62,7 +62,6 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     let mut tray = TrayIconBuilder::with_id("main-tray")
         .menu(&menu)
         .tooltip("Öpfelmusig")
-        .show_menu_on_left_click(true)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "tray-open" => crate::focus_main_window(app),
             "tray-previous" => dispatch_playback(app, NativeMediaEvent::Previous),
@@ -82,6 +81,23 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
             "tray-quit" => app.exit(0),
             _ => {}
         });
+
+    #[cfg(target_os = "windows")]
+    {
+        use tauri::tray::{MouseButton, TrayIconEvent};
+
+        tray = tray
+            .show_menu_on_left_click(false)
+            .on_tray_icon_event(|tray, event| {
+                if let TrayIconEvent::DoubleClick {
+                    button: MouseButton::Left,
+                    ..
+                } = event
+                {
+                    crate::focus_main_window(tray.app_handle());
+                }
+            });
+    }
 
     #[cfg(target_os = "macos")]
     {
