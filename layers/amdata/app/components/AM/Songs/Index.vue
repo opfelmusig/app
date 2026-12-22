@@ -8,6 +8,7 @@
       v-for="row in visibleRows"
       :key="row.id"
       :song="row.song"
+      :is-active="row.song.id === activeSongId"
       :album-mode
       :hide-popularity="songs?.length === 1"
       :reorder-id="reorderIds?.[row.index]"
@@ -30,6 +31,7 @@
       v-for="song in disc.songs"
       :key="`${song.item.id}:${song.index}`"
       :song="song.item"
+      :is-active="song.item.id === activeSongId"
       :album-mode
       @play="$emit('play', song.index)"
     />
@@ -38,7 +40,7 @@
 
 <script lang="ts" setup>
 import { useVirtualizer } from "@tanstack/vue-virtual";
-import { groupBy, map, pipe, values } from "remeda";
+import { groupBy, isDeepEqual, map, omit, pipe, values } from "remeda";
 
 const props = defineProps<{
   songs?: AmSong[];
@@ -62,6 +64,23 @@ const rows = computed(() =>
     index,
   })),
 );
+
+const queueStore = useQueueStore();
+const route = useRoute();
+const router = useRouter();
+const activeSongId = computed(() => {
+  const { current, context } = queueStore;
+  if (!current?.fromContext || !context) return;
+
+  const link = context.type === "generic" ? context.link : resourceLink(context);
+  if (!link) return;
+
+  const source = router.resolve(link);
+  if (source.path !== route.path) return;
+  if (!isDeepEqual(omit(source.query, ["song_id"]), omit(route.query, ["song_id"]))) return;
+
+  return current.entry.id;
+});
 
 const highlightedSongId = useRouteQuery<string>("song_id");
 const highlightedIndex = computed(() =>

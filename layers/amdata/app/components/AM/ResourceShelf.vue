@@ -77,12 +77,13 @@ const songs = computed(() => partitionedItems.value[0]);
 const gridItems = computed(() => partitionedItems.value[1]);
 
 const queueStore = useQueueStore();
+const route = useRoute();
 
 function play(index: number) {
   queueStore.playContext({
     tracks: songs.value,
     index,
-    context: { type: "generic", name: props.title },
+    context: { type: "generic", name: props.title, link: route.fullPath },
   });
 }
 

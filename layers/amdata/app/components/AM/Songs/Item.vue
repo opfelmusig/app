@@ -108,6 +108,7 @@ const highlightedSongId = useRouteQuery<string>("song_id");
 
 const props = defineProps<{
   song: AmSong;
+  isActive?: boolean;
   albumMode?: boolean;
   hidePopularity?: boolean;
   reorderId?: string;
@@ -140,10 +141,8 @@ const emit = defineEmits<{
   (e: "play"): void;
 }>();
 
-const queueStore = useQueueStore();
 const playbackStore = usePlaybackStore();
 
-const isActive = computed(() => queueStore.current?.entry.id === props.song.id);
 const disabled = computed(() => !props.song.attributes.playParams && !props.controlsDisabled);
 
 const menuItems = useResourceMenu(() => props.song, {
