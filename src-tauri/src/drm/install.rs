@@ -110,7 +110,7 @@ pub async fn ensure(app: &AppHandle, http: &reqwest::Client) -> Result<PathBuf> 
         archive.extend_from_slice(&chunk);
     }
     ensure!(
-        format!("{:x}", Sha256::digest(&archive)).eq_ignore_ascii_case(expected),
+        hex::encode(Sha256::digest(&archive)).eq_ignore_ascii_case(expected),
         "Widevine checksum mismatch"
     );
     let zip = unzip_crx(&archive)?;

@@ -35,7 +35,7 @@ impl Output {
         let errors = failed.clone();
         let mut stream = DeviceSinkBuilder::from_device(device)?
             .with_error_callback(move |error| {
-                if !matches!(error, cpal::StreamError::BufferUnderrun) {
+                if error.kind() != cpal::ErrorKind::Xrun {
                     errors.store(true, Ordering::Release);
                 }
             })
