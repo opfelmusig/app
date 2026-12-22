@@ -1,9 +1,8 @@
 <template>
-  <div
+  <span
     :class="silenceClass({ active: lineActive, complete: silenceProgress === 1 && lineActive })"
-    @click="seek"
   >
-    <div
+    <span
       v-for="i in 3"
       :key="i"
       :class="
@@ -12,7 +11,7 @@
         })
       "
     />
-  </div>
+  </span>
 </template>
 
 <script lang="ts" setup>
@@ -66,10 +65,4 @@ const silenceDotClass = cva("size-4 shrink-0 rounded-full transition-all duratio
     },
   },
 });
-
-const emit = defineEmits<{
-  (e: "seek", time: number | null): void;
-}>();
-
-const seek = () => emit("seek", props.silence.startMs);
 </script>

@@ -1,64 +1,119 @@
 <template>
-  <div
-    :class="lineClass({ active: lineActive, align: rightAligned ? 'right' : 'left' })"
-    @click="seek"
+  <span
+    :dir="mode === 'classic' ? undefined : 'auto'"
+    :lang="row.lang ?? undefined"
+    :data-mode="mode"
+    :class="mode === 'classic' ? classicClass : ['text', { variant }]"
   >
-    <div class="inline-block w-full">
-      <span v-for="(node, i) in line.nodes" :key="i">{{ node.text }}</span>
-    </div>
-    <template v-for="variant in variants" :key="`${variant.lang}-${line.key}-${line.type}`">
-      <div v-if="variant" class="inline-block w-full text-xl opacity-50">
-        <span v-for="(node, i) in variant.nodes" :key="i">{{ node.text }}</span>
-      </div>
+    <template v-if="inline">
+      <template v-for="(node, index) in nodes" :key="index">
+        <span v-if="node.startMs === null || !node.text.trim()">{{ node.text }}</span>
+        <LyricsTimingInlineNode
+          v-else
+          :node
+          :progress="progress < line.startMs ? -Infinity : progress"
+          :finished="progress > line.endMs"
+          :show-progress
+          :is-variant="variant"
+        />
+      </template>
     </template>
-  </div>
+    <span v-else class="line" :class="{ sung }">{{ text }}</span>
+  </span>
 </template>
 
 <script lang="ts" setup>
 const props = defineProps<{
-  line: LyricLineTimedLine;
-  variants: LyricVariant[];
+  line: LyricLineTimedLine | LyricInlineTimedLine;
+  row: LyricLineTimedLine | LyricInlineTimedLine | LyricVariant;
   progress: number;
+  showProgress?: boolean;
 }>();
 
-const lineActive = computed(
-  () =>
-    props.line.startMs != null &&
-    props.line.endMs != null &&
-    props.progress >= props.line.startMs &&
-    props.progress <= props.line.endMs,
+const mode = useLyricsMode();
+const variant = computed(
+  () => props.row.type === "translation" || props.row.type === "transliteration",
 );
+const inline = computed(
+  () => props.line.type === "timed-inline" && props.row.nodes.some((node) => node.startMs !== null),
+);
+const nodes = computed(() => {
+  const { line, row } = props;
+  if (row.type !== "transliteration") return row.nodes;
 
-const rightAligned = computed(() => {
-  const agents = props.line.agentIds?.map((a) => a.toLowerCase());
-
-  if (!agents) return false;
-
-  if (agents.includes("v2")) return true;
-  if (agents.includes("voice2")) return true;
-
-  return false;
+  const lastWord = line.nodes.findLast((node) => node.endMs !== null && node.text.trim());
+  const endMs = Math.min(line.endMs, lastWord?.endMs ?? line.endMs);
+  return row.nodes.map((node) =>
+    node.endMs !== null && node.endMs > endMs
+      ? { ...node, startMs: Math.min(node.startMs, endMs), endMs }
+      : node,
+  );
 });
-
-const lineClass = cva(
-  "flex w-full cursor-pointer flex-col gap-1 transition-all duration-300 hover:text-highlighted hover:blur-none",
-  {
-    variants: {
-      active: {
-        true: "scale-100 text-highlighted",
-        false: "scale-90 blur-[1px]",
-      },
-      align: {
-        left: "origin-left",
-        right: "origin-right text-right",
-      },
-    },
-  },
+const sung = computed(() => {
+  if (mode.value === "starfall" && props.row.type === "translation") return false;
+  return props.showProgress && props.progress >= props.line.startMs;
+});
+const text = computed(() => props.row.nodes.map((node) => node.text).join(""));
+const classicClass = computed(() =>
+  cn(
+    "inline-block w-full",
+    variant.value && "text-xl opacity-50",
+    props.line.type === "timed-inline" && "transition-colors duration-1000",
+  ),
 );
-
-const emit = defineEmits<{
-  (e: "seek", time: number | null): void;
-}>();
-
-const seek = () => emit("seek", props.line.startMs);
 </script>
+
+<style scoped>
+.text {
+  display: block;
+}
+
+.line {
+  transition:
+    color 150ms ease-out,
+    opacity 150ms ease-out;
+}
+
+[data-mode="starfall"] .line {
+  color: var(--scene-tone);
+}
+
+[data-mode="starfall"] .line.sung {
+  color: var(--accent);
+}
+
+[data-mode="kinetic"] .line.sung {
+  color: var(--ink);
+}
+
+[data-mode="vinyl"] .line:not(.sung) {
+  color: var(--unplayed);
+}
+
+[data-mode="drive"] {
+  --chrome: linear-gradient(
+    white 6%,
+    var(--accent) 30%,
+    var(--scene-tone) 48%,
+    color-mix(in oklab, var(--scene-night) 80%, var(--scene-shift)) 49%,
+    var(--scene-shift) 68%,
+    white 94%
+  );
+}
+
+[data-mode="drive"] .line {
+  background-clip: text;
+  color: transparent;
+  background-image: var(--chrome);
+}
+
+[data-mode="drive"] .line:not(.sung) {
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line {
+    transition: none;
+  }
+}
+</style>

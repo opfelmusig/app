@@ -59,5 +59,11 @@ export function useArtworkTheme() {
     { immediate: true, flush: "sync" },
   );
 
-  return { cssVars };
+  const hasVibrantColors = computed(
+    () =>
+      cssVars.value["--vibrant"] !== "transparent" ||
+      cssVars.value["--light-vibrant"] !== "transparent",
+  );
+
+  return { cssVars, hasVibrantColors };
 }

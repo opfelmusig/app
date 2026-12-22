@@ -26,6 +26,9 @@
       </SettingsConfig>
     </SettingsSection>
     <SettingsSection title="Lyrics">
+      <SettingsConfig label="Immersive lyrics style">
+        <USelect v-model="lyricsStyle" :items="[...immersiveLyricsStyles]" class="w-50" />
+      </SettingsConfig>
       <SettingsToggle v-model="settingsStore.lyrics.showTranslation" label="Show translation" />
       <SettingsToggle
         v-model="settingsStore.lyrics.showTransliteration"
@@ -37,6 +40,7 @@
 
 <script lang="ts" setup>
 const settingsStore = useSettingsStore();
+const lyricsStyle = useImmersiveLyricsStyle();
 
 const miniplayerLayouts = [
   { label: "Default", value: "default" },

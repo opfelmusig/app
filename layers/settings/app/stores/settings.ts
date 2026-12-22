@@ -32,6 +32,7 @@ export const useSettingsStore = defineStore(
       enhanced: true,
       keepExpanded: false,
       lyrics: false,
+      lyricsStyle: "classic" as ImmersiveLyricsStyle,
       queue: false,
     });
 

@@ -34,7 +34,11 @@
       leave-to-class="translate-y-full"
       @after-leave="immersiveMounted = false"
     >
-      <Immersive v-if="immersiveMounted" v-show="settingsStore.immersive.isOpen" />
+      <Immersive
+        v-if="immersiveMounted"
+        v-show="settingsStore.immersive.isOpen"
+        :class="{ 'has-palette': hasVibrantColors }"
+      />
     </Transition>
     <Player />
     <Settings />
@@ -43,7 +47,7 @@
 </template>
 
 <script lang="ts" setup>
-const { cssVars } = useArtworkTheme();
+const { cssVars, hasVibrantColors } = useArtworkTheme();
 
 const { el: _el, width, isDragging, onMouseDown, onTouchStart, reset } = useSidebar();
 const settingsStore = useSettingsStore();

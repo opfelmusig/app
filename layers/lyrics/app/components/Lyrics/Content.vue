@@ -1,9 +1,12 @@
 <template>
   <UContextMenu :items="menuItems" :ui="{ content: 'z-105' }">
-    <div class="relative flex size-full max-h-svh flex-col overflow-hidden">
+    <div
+      class="relative flex size-full max-h-svh flex-col overflow-hidden"
+      :class="{ 'lyrics-viewport': mode !== 'classic' }"
+    >
       <template v-if="lyrics">
         <LyricsTimingNone v-if="lyrics.timing === 'none'" :lyrics />
-        <LyricsTimingTimed v-else :lyrics :progress @seek="seek" />
+        <LyricsTimingTimed v-else :key="mode" :lyrics :progress @seek="seek" />
       </template>
       <div v-else class="flex size-full items-center justify-center overflow-hidden">
         <div v-if="pending" :class="statusClass()">
@@ -23,12 +26,15 @@
 <script lang="ts" setup>
 import type { ContextMenuItem } from "@nuxt/ui";
 
-defineProps<{
-  lyrics?: AppleMusicLyricsDocument;
-  pending: boolean;
-  error: Error | null;
-  progress: number;
-}>();
+withDefaults(
+  defineProps<{
+    lyrics?: AppleMusicLyricsDocument;
+    pending: boolean;
+    error: Error | null;
+    progress: number;
+  }>(),
+  { lyrics: undefined },
+);
 
 const emit = defineEmits<{
   seek: [time: number | null];
@@ -36,6 +42,7 @@ const emit = defineEmits<{
 
 const seek = (time: number | null) => emit("seek", time);
 
+const mode = useLyricsMode();
 const settingsStore = useSettingsStore();
 const menuItems = computed<ContextMenuItem[]>(() => [
   {
@@ -73,3 +80,11 @@ const statusClass = cva(
   },
 );
 </script>
+
+<style scoped>
+.lyrics-viewport {
+  container-type: size;
+  --accent: var(--scene-light, white);
+  background: radial-gradient(ellipse at center, rgb(0 0 0 / 32%), transparent 72%);
+}
+</style>

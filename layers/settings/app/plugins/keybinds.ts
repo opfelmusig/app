@@ -6,6 +6,7 @@ export default defineNuxtPlugin({
 
     const auth = useAuth();
     const settingsStore = useSettingsStore();
+    const lyricsStyle = useImmersiveLyricsStyle();
     const queueStore = useQueueStore();
     const playbackStore = usePlaybackStore();
     const volumeStore = useVolumeStore();
@@ -117,6 +118,19 @@ export default defineNuxtPlugin({
           keys: "q",
           run: () => togglePanel("queue"),
           config: { meta: { group: "Player", name: "Toggle queue sidebar" } },
+        },
+        {
+          keys: "shift+l",
+          run() {
+            const styles = immersiveLyricsStyles;
+            const index = styles.findIndex(({ value }) => value === lyricsStyle.value);
+            lyricsStyle.value = (styles[index + 1] ?? styles[0]).value;
+          },
+          config: {
+            when: () =>
+              auth.valid.value && settingsStore.immersive.isOpen && settingsStore.immersive.lyrics,
+            meta: { group: "Lyrics", name: "Cycle immersive lyrics style" },
+          },
         },
         {
           keys: "t",
