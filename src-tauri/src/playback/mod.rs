@@ -4,6 +4,7 @@ mod cenc;
 mod license;
 mod output;
 mod player;
+mod resampler;
 mod song;
 mod stream;
 

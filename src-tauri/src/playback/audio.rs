@@ -1,4 +1,4 @@
-use rodio::{source::UniformSourceIterator, ChannelCount, SampleRate, Source};
+use rodio::{ChannelCount, SampleRate, Source};
 use serde::Deserialize;
 use std::{sync::mpsc::Receiver, time::Duration};
 
@@ -99,7 +99,9 @@ fn peaking(frequency: f64, gain: f64, rate: u32) -> [f64; 5] {
 /// Owns filter state across queued PCM packets. Updates arrive through a channel;
 /// the audio callback never locks settings or calculates filter coefficients.
 pub struct Processed<S: Source> {
-    input: UniformSourceIterator<S>,
+    input: S,
+    channels: ChannelCount,
+    rate: SampleRate,
     updates: Receiver<Parameters>,
     current: Parameters,
     target: Parameters,
@@ -120,7 +122,11 @@ impl<S: Source> Processed<S> {
         updates: Receiver<Parameters>,
     ) -> Self {
         Self {
-            input: UniformSourceIterator::new(input, channels, rate),
+            // PacketReader guarantees a fixed format. An empty Rodio queue
+            // reports mono at 48 kHz until the first packet is appended.
+            input,
+            channels,
+            rate,
             updates,
             current: initial,
             target: initial,
@@ -202,15 +208,37 @@ impl<S: Source> Iterator for Processed<S> {
 
 impl<S: Source> Source for Processed<S> {
     fn current_span_len(&self) -> Option<usize> {
-        self.input.current_span_len()
+        None
     }
     fn channels(&self) -> ChannelCount {
-        self.input.channels()
+        self.channels
     }
     fn sample_rate(&self) -> SampleRate {
-        self.input.sample_rate()
+        self.rate
     }
     fn total_duration(&self) -> Option<Duration> {
         self.input.total_duration()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rodio::{buffer::SamplesBuffer, Player};
+
+    #[test]
+    fn empty_queue_does_not_change_the_first_stereo_packet() {
+        let (player, input) = Player::new();
+        let channels = ChannelCount::new(2).unwrap();
+        let rate = SampleRate::new(44100).unwrap();
+        let initial = Parameters {
+            filters: [FLAT; 10],
+            gain: 1.,
+        };
+        let (_, updates) = std::sync::mpsc::channel();
+        let source = Processed::new(input, channels, rate, initial, updates);
+        let samples = vec![0.25, -0.25, 0.5, -0.5];
+        player.append(SamplesBuffer::new(channels, rate, samples.clone()));
+        assert_eq!(source.take(samples.len()).collect::<Vec<_>>(), samples);
     }
 }

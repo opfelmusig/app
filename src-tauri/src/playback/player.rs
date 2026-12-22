@@ -1,7 +1,8 @@
 //! A decoding worker feeds small PCM packets to Rodio. The device callback reads and
 //! processes PCM; downloads, seeking and CDM calls never run on that callback.
 use super::{
-    audio, output::Output, stream::Media, Control, PlayRequest, PlaybackEvent, PlaybackStatus,
+    audio, output::Output, resampler::PacketReader, stream::Media, Control, PlayRequest,
+    PlaybackEvent, PlaybackStatus,
 };
 use anyhow::{ensure, Result};
 use rodio::{buffer::SamplesBuffer, ChannelCount, Decoder, Player, SampleRate, Source};
@@ -15,7 +16,6 @@ use std::{
 };
 use tokio_util::sync::CancellationToken;
 
-const PACKET_FRAMES: usize = 2048;
 const QUEUED_PACKETS: usize = 12;
 
 struct Clock {
@@ -274,12 +274,10 @@ fn decode(session: &Arc<Session>, media: &Media) -> Result<()> {
             if !protected && at > 0.0 {
                 decoder.try_seek(Duration::from_secs_f64(at))?;
             }
-            let channels = decoder.channels();
-            let rate = decoder.sample_rate();
             // Apple's CENC encode omits an edit list. Its encoder priming is 2112 frames.
             let skip = if protected {
                 if at == 0.0 {
-                    2112.0 / rate.get() as f64
+                    2112.0 / decoder.sample_rate().get() as f64
                 } else {
                     skip
                 }
@@ -294,7 +292,7 @@ fn decode(session: &Arc<Session>, media: &Media) -> Result<()> {
             } else {
                 Box::new(source)
             };
-            Ok((source, channels, rate))
+            Ok(source)
         })();
         if session.cancel.is_cancelled() {
             break;
@@ -302,7 +300,10 @@ fn decode(session: &Arc<Session>, media: &Media) -> Result<()> {
         if session.epoch.load(Ordering::Acquire) != epoch {
             continue;
         }
-        let (mut source, channels, rate) = opening?;
+        let source = opening?;
+        let channels = source.channels();
+        let rate = output.as_ref().unwrap().sample_rate();
+        let mut packets = PacketReader::new(source, rate)?;
         let (sink, input) = Player::new();
         let sink = Arc::new(sink);
         let played = Arc::new(AtomicU64::new(0));
@@ -346,10 +347,7 @@ fn decode(session: &Arc<Session>, media: &Media) -> Result<()> {
                 std::thread::sleep(Duration::from_millis(10));
                 continue;
             }
-            let samples: Vec<f32> = source
-                .by_ref()
-                .take(PACKET_FRAMES * channels.get() as usize)
-                .collect();
+            let samples = packets.read()?;
             if session.cancel.is_cancelled() || session.epoch.load(Ordering::Acquire) != epoch {
                 sink.stop();
                 break;

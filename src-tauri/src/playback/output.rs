@@ -5,7 +5,7 @@ use rodio::{
         traits::{DeviceTrait, HostTrait},
     },
     mixer::Mixer,
-    DeviceSinkBuilder, MixerDeviceSink,
+    DeviceSinkBuilder, MixerDeviceSink, SampleRate,
 };
 use std::{
     sync::{
@@ -76,6 +76,10 @@ impl Output {
         cpal::default_host()
             .default_output_device()
             .is_none_or(|device| device.id().ok() != self.device)
+    }
+
+    pub fn sample_rate(&self) -> SampleRate {
+        self.stream.config().sample_rate()
     }
 
     pub fn mixer(&self) -> &Mixer {

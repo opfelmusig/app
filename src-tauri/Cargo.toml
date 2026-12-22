@@ -33,6 +33,7 @@ rodio = { version = "0.22", default-features = false, features = [
   "symphonia-isomp4",
   "mp3",
 ] }
+rubato = "5.1"
 sha2 = "0.10"
 playwire = "2.0.0"
 tokio = { version = "1", features = ["macros", "sync", "time"] }
