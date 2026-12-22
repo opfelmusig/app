@@ -48,7 +48,20 @@ const props = defineProps<{
   inset?: number;
 }>();
 
-const sidebarFolderOpen = ref(false);
+const { sidebarFolders } = useSettingsStore();
+const folderId = props.node.item.id;
+const sidebarFolderOpen = ref(
+  sidebarFolders.rememberOpen && sidebarFolders.openIds.includes(folderId),
+);
+
+watch([sidebarFolderOpen, () => sidebarFolders.rememberOpen], ([open, remember]) => {
+  if (!remember) return;
+
+  const ids = sidebarFolders.openIds;
+  const index = ids.indexOf(folderId);
+  if (open && index === -1) ids.push(folderId);
+  if (!open && index !== -1) ids.splice(index, 1);
+});
 
 const nestedInset = computed(() => (props.inset ?? 0) + 1);
 

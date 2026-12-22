@@ -6,6 +6,10 @@
         v-model="settingsStore.sidebarSections.playlists.show"
         label="Show playlists"
       />
+      <SettingsToggle
+        v-model="settingsStore.sidebarFolders.rememberOpen"
+        label="Remember open playlist folders"
+      />
     </SettingsSection>
     <SettingsSection title="Player">
       <SettingsToggle v-model="settingsStore.player.animatedArtwork" label="Animated artwork" />

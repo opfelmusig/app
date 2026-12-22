@@ -42,6 +42,18 @@ export const useSettingsStore = defineStore(
       playlists: { show: true },
     });
 
+    const sidebarFolders = reactive({
+      rememberOpen: true,
+      openIds: [] as string[],
+    });
+
+    watch(
+      () => sidebarFolders.rememberOpen,
+      (remember) => {
+        if (!remember) sidebarFolders.openIds = [];
+      },
+    );
+
     const player = reactive({
       animatedArtwork: true,
       activityReporting: true,
@@ -79,6 +91,7 @@ export const useSettingsStore = defineStore(
       page,
       language,
       sidebarSections,
+      sidebarFolders,
       system,
       integrations,
       player,
