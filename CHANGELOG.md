@@ -1,3 +1,18 @@
+## v0.2.20
+
+Added:
+
+- New immersive lyrics styles (Star Wars, Pop Art, Synthwave and Vinyl)
+- Shift + L to cycle through immersive lyrics styles
+- Option to remember open playlist folders in the sidebar
+- Double-click the tray icon to open the main window on Windows
+
+Fixed:
+
+- High-frequency audio artifacts when the song and output device use different sample rates
+- Immersive player stays open when navigating to another page
+- Current song is highlighted on pages other than the one playback started from
+
 ## v0.2.17
 
 Added:
