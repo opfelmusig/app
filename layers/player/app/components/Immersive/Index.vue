@@ -51,8 +51,17 @@
 </template>
 
 <script lang="ts" setup>
+import { isNavigationFailure, NavigationFailureType } from "vue-router";
+
 const settingsStore = useSettingsStore();
 const mode = provideImmersiveLyrics();
+
+const removeAfterEach = useRouter().afterEach((_to, _from, failure) => {
+  if (!failure || isNavigationFailure(failure, NavigationFailureType.duplicated)) {
+    settingsStore.immersive.isOpen = false;
+  }
+});
+onBeforeUnmount(removeAfterEach);
 
 const stops = Array.from({ length: 15 }, (_, i) => {
   const t = i / 14;
