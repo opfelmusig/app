@@ -1,3 +1,26 @@
+## v0.2.21
+
+Info:
+
+You'll need to sign in again after updating.
+
+Added:
+
+- Search within playlists and playlist folders
+- Filter songs by availability in your library's Songs view, albums and playlists
+- Filter albums on genre and artist pages in your library
+- Confirmation before clearing listening history
+- Countdown to the next line during breaks in synced lyrics
+
+Changed:
+
+- Updated the Star Wars and Pop Art lyrics styles and smoothed out scrolling in Star Wars
+- Removed the Synthwave and Vinyl lyrics styles
+
+Fixed:
+
+- Play and Shuffle stay enabled when none of the displayed songs are playable
+
 ## v0.2.20
 
 Added:
