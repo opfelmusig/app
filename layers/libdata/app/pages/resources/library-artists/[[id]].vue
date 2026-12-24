@@ -106,7 +106,21 @@
               :active="sortChanged"
               @reset="resetSorting"
             />
-            <OMButtonSecondary fill icon="lucide:filter" />
+            <AMControlsFilters :active="albumFiltersChanged" @reset="resetAlbumFilters">
+              <AMControlsFiltersItem
+                v-model="selectedAlbumRatings"
+                label="Rating"
+                :items="ratingFilter"
+              />
+              <AMControlsFiltersItem
+                v-model="selectedContentRatings"
+                label="Content rating"
+                :items="contentRatingFilter"
+              />
+              <AMControlsFiltersSection label="Type">
+                <UCheckbox v-model="isUploaded" label="Uploaded" />
+              </AMControlsFiltersSection>
+            </AMControlsFilters>
             <OMMenuButton v-if="menuItems.length" :items="menuItems" class="ml-auto" />
           </div>
         </header>
@@ -132,7 +146,11 @@
 </template>
 
 <script lang="ts" setup>
-import { ratingFilter, type FilterRating } from "#layers/amdata/app/lib/controls/filters";
+import {
+  contentRatingFilter,
+  ratingFilter,
+  type FilterRating,
+} from "#layers/amdata/app/lib/controls/filters";
 import { artistSearchKeys } from "#layers/amdata/app/lib/controls/search";
 import { artistAlbumSorting } from "#layers/amdata/app/lib/controls/sorting";
 import { groupLibraryArtists } from "#layers/libdata/app/lib/artists";
@@ -241,8 +259,18 @@ const {
   reset: resetSorting,
 } = useSorting<AlbumSort>(() => id.value ?? "artists", "title");
 
+const {
+  filters: albumFilters,
+  selectedRatings: selectedAlbumRatings,
+  selectedContentRatings,
+  isUploaded,
+  changed: albumFiltersChanged,
+  reset: resetAlbumFilters,
+} = useFilters();
+
 const displayedAlbums = computed(() => {
-  return sortAlbums(currentArtistAlbums.value ?? [], sortBy.value, direction.value);
+  const filteredAlbums = filterResources(currentArtistAlbums.value, albumFilters.value);
+  return sortAlbums(filteredAlbums, sortBy.value, direction.value);
 });
 
 definePageMeta({

@@ -7,10 +7,8 @@
     :close="!isLoading"
   >
     <template #body>
-      <p v-if="foldersPending" role="status" class="text-sm text-muted">Loading folders…</p>
-      <p v-else-if="foldersError" role="alert" class="text-sm text-error">
-        Could not load folders.
-      </p>
+      <p v-if="foldersPending" class="text-sm text-muted">Loading folders…</p>
+      <p v-else-if="foldersError" class="text-sm text-error">Could not load folders.</p>
       <MutationFolderPicker
         v-else
         v-model="parentId"

@@ -51,7 +51,17 @@
             :active="sortChanged"
             @reset="resetSorting"
           />
-          <OMButtonSecondary fill icon="lucide:filter" />
+          <AMControlsFilters :active="changed" @reset="resetFilters">
+            <AMControlsFiltersItem v-model="selectedRatings" label="Rating" :items="ratingFilter" />
+            <AMControlsFiltersItem
+              v-model="selectedContentRatings"
+              label="Content rating"
+              :items="contentRatingFilter"
+            />
+            <AMControlsFiltersSection label="Type">
+              <UCheckbox v-model="isUploaded" label="Uploaded" />
+            </AMControlsFiltersSection>
+          </AMControlsFilters>
         </div>
       </header>
       <USeparator />
@@ -75,6 +85,7 @@
 <script lang="ts" setup>
 import { filter, flatMap, isTruthy, pipe, sort, unique } from "remeda";
 
+import { contentRatingFilter, ratingFilter } from "#layers/amdata/app/lib/controls/filters";
 import { defaultAlbumSorting } from "#layers/amdata/app/lib/controls/sorting";
 
 const {
@@ -121,7 +132,17 @@ const {
   reset: resetSorting,
 } = useSorting<AlbumSort>(() => name.value ?? "genres", "title");
 
+const {
+  filters,
+  selectedRatings,
+  selectedContentRatings,
+  isUploaded,
+  changed,
+  reset: resetFilters,
+} = useFilters();
+
 const displayedAlbums = computed(() => {
-  return sortAlbums(currentGenreAlbums.value ?? [], sortBy.value, direction.value);
+  const filteredAlbums = filterResources(currentGenreAlbums.value, filters.value);
+  return sortAlbums(filteredAlbums, sortBy.value, direction.value);
 });
 </script>

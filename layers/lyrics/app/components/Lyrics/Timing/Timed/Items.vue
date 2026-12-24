@@ -7,8 +7,6 @@
         ? ['phrase', mode, { focused, active, response, instrumental: item.type === 'silence' }]
         : classicClass
     "
-    :aria-label="item.type === 'silence' ? 'Instrumental' : undefined"
-    :aria-current="focused || undefined"
     @click="emit('seek', item.startMs)"
   >
     <template v-if="item.type === 'line'">

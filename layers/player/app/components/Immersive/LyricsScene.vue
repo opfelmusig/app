@@ -1,5 +1,5 @@
 <template>
-  <div aria-hidden="true" class="scene" :class="{ paused: !playback.playing }">
+  <div class="scene" :class="{ paused: !playback.playing }">
     <svg v-once class="stars" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
       <circle
         v-for="n in 580"
@@ -21,7 +21,7 @@
         class="cover"
       >
         <template #fallback>
-          <AMArtworkImage v-if="artwork?.url" :artwork :width="1024" alt="" />
+          <AMArtworkImage v-if="artwork?.url" :artwork :width="1024" />
         </template>
       </AMMediaEditorialVideo>
     </div>

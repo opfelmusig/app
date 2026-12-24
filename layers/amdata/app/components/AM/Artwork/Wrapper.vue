@@ -4,7 +4,6 @@
     <button
       v-if="canViewArtwork"
       type="button"
-      aria-label="View artwork"
       class="absolute inset-0 z-20 cursor-zoom-in rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
       @click.stop="viewArtwork"
     />
