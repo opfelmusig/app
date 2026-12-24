@@ -7,7 +7,7 @@ async function request<T>(command: string, args?: Record<string, unknown>): Prom
     return await invoke<T>(command, args);
   } catch (cause) {
     throw new CredentialStoreError(
-      typeof cause === "string" ? cause : "Could not access the OS credential store.",
+      typeof cause === "string" ? cause : "Could not access the local user token file.",
     );
   }
 }

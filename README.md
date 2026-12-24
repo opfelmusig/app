@@ -59,9 +59,7 @@ Also:
 - Streaming only; downloads and offline playback are not supported.
 - Music videos are unsupported and hidden.
 - Requires an Apple Music subscription and a manually copied user token. Expired tokens must be replaced.
-- App updates may require granting access to your system's credential store again to retrieve your Apple Music token.
 - Features may break when Apple changes its private APIs.
-- Linux needs an available, unlocked Secret Service credential store.
 
 ## Bug and Feature Reports
 

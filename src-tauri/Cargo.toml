@@ -22,7 +22,6 @@ base64 = "0.23"
 dirs = "7"
 discord-rich-presence = "1.1"
 hex = "0.4"
-keyring = "4.2"
 reqwest = { version = "0.13.5", default-features = false, features = [
   "json",
   "rustls",
@@ -36,6 +35,7 @@ rodio = { version = "0.23", default-features = false, features = [
 ] }
 rubato = "5.1"
 sha2 = "0.11"
+tempfile = "3"
 playwire = "2.0.0"
 tokio = { version = "1", features = ["macros", "sync", "time"] }
 tokio-util = "0.7"
