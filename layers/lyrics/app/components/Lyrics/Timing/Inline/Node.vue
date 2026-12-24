@@ -100,32 +100,9 @@ const specialNode = computed(() => {
   );
 }
 
-[data-mode="vinyl"].lit {
-  background-image: linear-gradient(
-    var(--direction, to right),
-    var(--paper) calc(var(--edge) - 0.22em),
-    var(--accent) calc(var(--edge) - 0.06em),
-    var(--unplayed) calc(var(--edge) + 0.1em)
-  );
-  transition: bottom 240ms ease;
-  bottom: 0;
-}
-
-[data-mode="vinyl"].hit {
-  bottom: 0.055em;
-}
-
-[data-mode="drive"].lit {
-  background-image:
-    linear-gradient(
-      var(--direction, to right),
-      transparent calc(var(--edge) - 0.15em),
-      #10052499 calc(var(--edge) + 0.12em)
-    ),
-    var(--chrome);
-}
-
 [data-mode="kinetic"].lit {
+  bottom: 0;
+  transition: bottom 75ms ease-out;
   background-image: linear-gradient(
     var(--direction, to right),
     var(--ink) var(--edge),
@@ -134,23 +111,11 @@ const specialNode = computed(() => {
 }
 
 [data-mode="kinetic"].hit {
+  bottom: 0.12em;
+  transition-duration: 40ms;
   color: #151222;
   background: var(--ink);
   box-shadow: 0.03em 0.03em 0 #151222;
-  animation: punch 260ms cubic-bezier(0.15, 1, 0.25, 1);
-}
-
-@keyframes punch {
-  from {
-    bottom: -0.12em;
-    text-shadow:
-      0 0.18em #fff8,
-      0 0.35em #fff4;
-  }
-  to {
-    bottom: 0;
-    text-shadow: 0 0 transparent;
-  }
 }
 
 .lit:dir(rtl) {
@@ -158,11 +123,9 @@ const specialNode = computed(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lit {
-    bottom: 0 !important;
-    animation: none !important;
-    transition: none !important;
-    text-shadow: none !important;
+  [data-mode="kinetic"].lit {
+    bottom: 0;
+    transition: none;
   }
 }
 </style>

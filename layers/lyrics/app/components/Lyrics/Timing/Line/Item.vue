@@ -86,31 +86,6 @@ const classicClass = computed(() =>
   color: var(--ink);
 }
 
-[data-mode="vinyl"] .line:not(.sung) {
-  color: var(--unplayed);
-}
-
-[data-mode="drive"] {
-  --chrome: linear-gradient(
-    white 6%,
-    var(--accent) 30%,
-    var(--scene-tone) 48%,
-    color-mix(in oklab, var(--scene-night) 80%, var(--scene-shift)) 49%,
-    var(--scene-shift) 68%,
-    white 94%
-  );
-}
-
-[data-mode="drive"] .line {
-  background-clip: text;
-  color: transparent;
-  background-image: var(--chrome);
-}
-
-[data-mode="drive"] .line:not(.sung) {
-  opacity: 0.55;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .line {
     transition: none;

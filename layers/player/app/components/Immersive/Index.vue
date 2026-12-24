@@ -7,17 +7,13 @@
     <div
       class="pointer-events-none absolute inset-0 overflow-hidden transition-[padding,mask-image]"
       :style="{ maskImage }"
-      :class="{
-        'pr-100': settingsStore.immersive.queue && mode !== 'vinyl',
-        'pr-104': settingsStore.immersive.queue && mode === 'vinyl',
-      }"
+      :class="{ 'pr-100': settingsStore.immersive.queue }"
     >
       <div class="relative size-full overflow-hidden" :class="mode">
-        <ImmersiveLyricsScene v-if="mode === 'starfall' || mode === 'drive'" :key="mode" />
-        <ImmersiveVinyl v-else-if="mode === 'vinyl'" />
+        <ImmersiveLyricsScene v-if="mode === 'starfall'" />
         <template v-else>
-          <ImmersiveMesh v-if="settingsStore.immersive.enhanced" />
-          <ImmersiveArtwork class="artwork" />
+          <ImmersiveMesh v-if="enhanced" />
+          <ImmersiveArtwork :enhanced class="artwork" />
         </template>
       </div>
     </div>
@@ -55,6 +51,7 @@ import { isNavigationFailure, NavigationFailureType } from "vue-router";
 
 const settingsStore = useSettingsStore();
 const mode = provideImmersiveLyrics();
+const enhanced = computed(() => settingsStore.immersive.enhanced && mode.value === "classic");
 
 const removeAfterEach = useRouter().afterEach((_to, _from, failure) => {
   if (!failure || isNavigationFailure(failure, NavigationFailureType.duplicated)) {
@@ -109,6 +106,7 @@ const maskImage = `linear-gradient(to top, black 0%, ${stops.join(", ")})`;
   inset: 0;
   z-index: 21;
   animation: reveal 480ms ease-out;
+  mask-image: linear-gradient(112deg, black 69%, #0005 69.1%);
   background:
     radial-gradient(#100d1988 1.4px, transparent 1.5px) 0 0 / 7px 7px,
     linear-gradient(112deg, #120e1cdb 18%, #120e1c59 67%, transparent 67.1%),

@@ -2,7 +2,7 @@
   <UContextMenu :items="menuItems" :ui="{ content: 'z-105' }">
     <div
       class="relative flex size-full max-h-svh flex-col overflow-hidden"
-      :class="{ 'lyrics-viewport': mode !== 'classic' }"
+      :class="mode !== 'classic' ? ['lyrics-viewport', mode] : undefined"
     >
       <template v-if="lyrics">
         <LyricsTimingNone v-if="lyrics.timing === 'none'" :lyrics />
@@ -86,5 +86,9 @@ const statusClass = cva(
   container-type: size;
   --accent: var(--scene-light, white);
   background: radial-gradient(ellipse at center, rgb(0 0 0 / 32%), transparent 72%);
+}
+
+.lyrics-viewport.starfall {
+  mask-image: linear-gradient(transparent 14%, black 23%);
 }
 </style>

@@ -115,30 +115,11 @@ const rows = computed(() => {
   font-weight: 900;
   line-height: 1.22;
   letter-spacing: -0.025em;
-  opacity: 0.4;
+  opacity: var(--inactive-opacity);
 }
 
 .starfall:is(.active, .focused) {
   color: var(--accent);
-}
-
-.drive {
-  color: var(--accent);
-  font-family: Impact, "Arial Black", Inter, sans-serif;
-  font-weight: 400;
-  line-height: 1.08;
-  text-transform: uppercase;
-  letter-spacing: 0.018em;
-  transform: skewX(-10deg) rotate(-5deg) scale(0.84);
-  transition:
-    opacity 220ms,
-    transform 480ms cubic-bezier(0.18, 1.18, 0.24, 1);
-}
-
-.drive:is(.focused, .active) {
-  transform: skewX(-10deg) rotate(-5deg);
-  filter: drop-shadow(0.025em 0.05em 0 var(--scene-night))
-    drop-shadow(0.035em 0.04em 0 var(--scene-shift)) drop-shadow(0 0.08em 0.15em #000a);
 }
 
 .kinetic {
@@ -167,44 +148,6 @@ const rows = computed(() => {
   filter: drop-shadow(0.045em 0.045em 0 #171424);
 }
 
-.vinyl {
-  --paper: color-mix(in oklab, var(--accent) 26%, white);
-  --unplayed: color-mix(in oklab, var(--accent) 69%, var(--scene-night));
-  color: var(--accent);
-  opacity: 0.32;
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.04em;
-  text-align: start;
-  transform-origin: left center;
-  transform: translateX(-2.5cqw) rotate(var(--tilt, -4deg));
-  transition:
-    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 360ms ease;
-}
-
-.vinyl:is(.focused, .active) {
-  color: var(--paper);
-}
-
-.vinyl .variant {
-  opacity: 0.84;
-  letter-spacing: 0;
-  line-height: 1.35;
-}
-
-@container (width < 700px) {
-  .vinyl {
-    text-align: center;
-    transform-origin: center;
-    transform: translateY(0.12em);
-  }
-  .vinyl .dots {
-    margin-inline: auto;
-  }
-}
-
 .variant {
   margin-top: 0.5em;
   font-size: max(1rem, 0.46em);
@@ -218,7 +161,7 @@ const rows = computed(() => {
   -webkit-text-stroke: 0;
 }
 
-:is(.kinetic, .drive) .variant {
+.kinetic .variant {
   color: white;
 }
 
@@ -236,7 +179,7 @@ const rows = computed(() => {
   --ui-bg-inverted: var(--ink);
 }
 
-:is(.starfall, .drive) .dots {
+.starfall .dots {
   margin-inline: auto;
   transform-origin: center;
 }

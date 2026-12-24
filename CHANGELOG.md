@@ -2,7 +2,7 @@
 
 Added:
 
-- New immersive lyrics styles (Star Wars, Pop Art, Synthwave and Vinyl)
+- New immersive lyrics styles
 - Shift + L to cycle through immersive lyrics styles
 - Option to remember open playlist folders in the sidebar
 - Double-click the tray icon to open the main window on Windows

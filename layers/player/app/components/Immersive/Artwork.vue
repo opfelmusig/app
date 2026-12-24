@@ -10,7 +10,7 @@
       :class="layer.visible ? 'opacity-100' : 'opacity-0'"
       @transitionend.self="finishTransition(layer, $event)"
     >
-      <div v-if="settingsStore.immersive.enhanced" class="relative flex size-full justify-center">
+      <div v-if="enhanced" class="relative flex size-full justify-center">
         <div
           class="absolute z-10 flex size-full h-full w-full items-center justify-center overflow-hidden blur-xl transition-[filter,opacity]"
           :style="{ maskImage: artworkMask }"
@@ -59,6 +59,8 @@
 
 <script lang="ts" setup>
 import { getArtworkUrl } from "@opfelmusig/lib/helpers";
+
+defineProps<{ enhanced: boolean }>();
 
 const queueStore = useQueueStore();
 const settingsStore = useSettingsStore();

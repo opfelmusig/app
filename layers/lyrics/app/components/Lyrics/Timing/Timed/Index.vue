@@ -3,11 +3,7 @@
     ref="scroller"
     :style="immersive ? undefined : style"
     class="relative scrollbar-hide flex size-full min-h-0 flex-col overflow-hidden overflow-y-auto select-none"
-    :class="
-      immersive
-        ? ['stage', mode, { browsing: autoscrollPaused }]
-        : 'gap-6 p-4 text-4xl font-semibold text-white/40'
-    "
+    :class="immersive ? ['stage', mode] : 'gap-6 p-4 text-4xl font-semibold text-white/40'"
   >
     <div
       v-for="item in items"
@@ -33,7 +29,7 @@
         :ref="(el) => setLineRef('end', el)"
         :class="
           immersive
-            ? 'mx-auto h-px w-24 bg-white/20'
+            ? 'mx-auto h-px w-24 bg-[var(--inactive-color,#fff3)]'
             : 'bg-highlighted/60 min-h-px w-full rounded-full'
         "
       />
@@ -87,13 +83,6 @@ const setLineRef = (key: string, el: Element | ComponentPublicInstance | null) =
 
 const PADDING = 24;
 const SCROLL_DURATION_MS = 400;
-const scrollDuration = {
-  classic: SCROLL_DURATION_MS,
-  starfall: 0,
-  drive: 440,
-  kinetic: 320,
-  vinyl: 520,
-};
 const SCROLL_STAGGER_MS = 40;
 const SCROLL_STAGGER_DECAY = 0.8;
 const USER_IDLE_MS = 5000;
@@ -177,10 +166,11 @@ const getScrollTargetTop = (container: HTMLElement, key: string) => {
   const el = lineRefs.get(key);
   if (!el) return null;
 
-  const space = container.clientHeight - el.offsetHeight;
-  let inset = PADDING;
-  if (immersive.value) inset = Math.max(0, space / 2);
-  if (mode.value === "starfall") inset += container.clientHeight * 0.3;
+  const center =
+    mode.value === "starfall"
+      ? (container.firstElementChild as HTMLElement).offsetTop
+      : container.clientHeight / 2;
+  const inset = immersive.value ? Math.max(0, center - el.offsetHeight / 2) : PADDING;
   return Math.min(
     Math.max(0, el.offsetTop - inset),
     Math.max(0, container.scrollHeight - container.clientHeight),
@@ -196,23 +186,29 @@ function measureCrawl(container: HTMLElement, key: string, top: number) {
   const index = cues.findIndex((cue) => cue.key === key);
   const current = cues[index];
   const next = cues[index + 1];
-  if (!current || !next) return;
+  if (!current) return;
+
+  const drift = container.clientWidth / 20000;
+  const previous = cues[index - 1];
+  const before = previous
+    ? (top - (getScrollTargetTop(container, previous.key) ?? top)) /
+      (current.startMs - previous.startMs)
+    : 0;
+  if (!next) {
+    const speed = sharedSpeed(before, drift) || drift;
+    return (progress: number) => top + Math.max(0, progress - current.startMs) * speed;
+  }
 
   const duration = next.startMs - current.startMs;
   const end = getScrollTargetTop(container, next.key) ?? top;
   const distance = end - top;
   if (duration <= 0 || distance <= 0) return;
 
-  const previous = cues[index - 1];
   const following = cues[index + 2];
-  const before = previous
-    ? (top - (getScrollTargetTop(container, previous.key) ?? top)) /
-      (current.startMs - previous.startMs)
-    : 0;
   const after = following
     ? ((getScrollTargetTop(container, following.key) ?? end) - end) /
       (following.startMs - next.startMs)
-    : 0;
+    : drift;
   const speed = distance / duration;
   const entry = sharedSpeed(before, speed) * duration;
   const exit = sharedSpeed(speed, after) * duration;
@@ -229,9 +225,8 @@ function updateCrawl() {
   const container = containerEl.value;
   if (!crawl || !container || autoscrollPaused.value) return;
   const top = crawl(props.progress);
-  const pixel = Math.round(top);
-  container.scrollTop = pixel;
-  container.style.transform = `var(--projection) translateY(${pixel - top}px)`;
+  container.scrollTop = top;
+  container.style.transform = `var(--projection) translateY(${container.scrollTop - top}px)`;
 }
 
 if (mode.value === "starfall") watch(() => props.progress, updateCrawl, { flush: "post" });
@@ -304,7 +299,7 @@ const scrollToTarget = (behavior: "smooth" | "instant" = "smooth") => {
     const animation = element.animate(
       [{ transform: `translateY(${bounds.top - target.top}px)` }, { transform: "translateY(0)" }],
       {
-        duration: scrollDuration[mode.value],
+        duration: immersive.value ? 320 : SCROLL_DURATION_MS,
         delay,
         easing: immersive.value
           ? "cubic-bezier(0.22, 1, 0.36, 1)"
@@ -388,32 +383,26 @@ const { style } = useCustomScrollShadow(containerEl, {
 
 .stage.starfall {
   position: absolute;
-  top: -105cqh;
-  height: 210cqh;
+  --inactive-opacity: 40%;
+  --inactive-color: color-mix(in oklab, var(--scene-tone) var(--inactive-opacity), transparent);
+  --depth: min(900cqh, 6000px);
+  top: calc(63cqh - var(--depth));
+  height: calc(var(--depth) + 42cqh);
   --row-gap: 4.4cqh;
   padding-inline: 15cqw;
-  transform-origin: 50% 80%;
+  transform-origin: 50% var(--depth);
   --projection: perspective(68cqh) rotateX(49deg);
   transform: var(--projection);
-  mask-image: linear-gradient(transparent, black 38%);
+  mask-image: none;
   font-size: clamp(1.45rem, min(5.4cqw, 9cqh), 7rem);
 }
 
 .stage.starfall::before {
-  height: 80%;
+  height: calc(var(--depth) - var(--row-gap));
 }
 
-.stage.drive {
-  --row-gap: 6cqh;
-  padding-inline: 7cqw;
-  font-size: clamp(1.9rem, min(8.2cqw, 12cqh), 10rem);
-  mask-image: linear-gradient(transparent, black 18% 82%, transparent);
-}
-
-.stage.drive:not(.browsing) :deep(.phrase:not(.focused, .active)),
-.stage.drive:not(.browsing):has([aria-current]) > div:last-child {
-  opacity: 0;
-  pointer-events: none;
+.stage.starfall::after {
+  height: 100cqh;
 }
 
 .stage.kinetic {
@@ -421,24 +410,5 @@ const { style } = useCustomScrollShadow(containerEl, {
   padding-inline: 8cqw;
   font-size: clamp(2rem, min(8cqw, 11cqh), 9rem);
   mask-image: linear-gradient(transparent, black 23%, black 77%, transparent);
-}
-
-.stage.vinyl {
-  --row-gap: clamp(1.5rem, 5.6cqh, 4rem);
-  padding-inline: 47cqw 5cqw;
-  font-size: clamp(1.6rem, min(4.25cqw, 7.8cqh), 6rem);
-  mask-image: linear-gradient(transparent, black 27% 73%, transparent);
-}
-
-.stage.vinyl > div:has([aria-current]) ~ div {
-  --tilt: 4deg;
-}
-
-@container (width < 700px) {
-  .stage.vinyl {
-    margin-top: 30cqh;
-    padding-inline: 7cqw;
-    font-size: clamp(1.5rem, min(7.6cqw, 5.4cqh), 4rem);
-  }
 }
 </style>

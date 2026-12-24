@@ -61,7 +61,7 @@ const silenceDotClass = cva("size-4 shrink-0 rounded-full transition-all duratio
   variants: {
     active: {
       true: "scale-105 bg-inverted",
-      false: "bg-white/20",
+      false: "bg-[var(--inactive-color,#fff3)]",
     },
   },
 });
