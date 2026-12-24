@@ -1,10 +1,10 @@
 <template>
   <PageWrapper>
     <header class="flex flex-wrap items-center gap-2 p-4">
-      <OMButtonPlay :disabled="!displayedSongs.length" @click="play()" />
+      <OMButtonPlay :disabled="!hasPlayableSongs" @click="play()" />
       <OMButtonSecondary
         icon="lucide:shuffle"
-        :disabled="!displayedSongs.length"
+        :disabled="!hasPlayableSongs"
         @click="play(0, true)"
       />
       <OMButtonSeparator />
@@ -21,6 +21,11 @@
           v-model="selectedContentRatings"
           label="Content rating"
           :items="contentRatingFilter"
+        />
+        <AMControlsFiltersItem
+          v-model="selectedAvailability"
+          label="Availability"
+          :items="availabilityFilter"
         />
         <AMControlsFiltersSection label="Type">
           <UCheckbox v-model="isUploaded" label="Uploaded" />
@@ -62,7 +67,11 @@
 
 <script lang="ts" setup>
 import { defaultSongColumns, songColumns } from "#layers/amdata/app/lib/controls/columns";
-import { contentRatingFilter, ratingFilter } from "#layers/amdata/app/lib/controls/filters";
+import {
+  availabilityFilter,
+  contentRatingFilter,
+  ratingFilter,
+} from "#layers/amdata/app/lib/controls/filters";
 import { songSearchKeys } from "#layers/amdata/app/lib/controls/search";
 import { librarySongSorting } from "#layers/amdata/app/lib/controls/sorting";
 
@@ -81,6 +90,7 @@ const {
   filters,
   selectedRatings,
   selectedContentRatings,
+  selectedAvailability,
   isUploaded,
   changed,
   reset: resetFilters,
@@ -99,10 +109,13 @@ const displayedSongs = computed(() => {
   return sortSongs(filteredSongs, sortBy.value, direction.value);
 });
 
+const hasPlayableSongs = computed(() =>
+  displayedSongs.value.some((song) => song.attributes.playParams),
+);
 const queueStore = useQueueStore();
 
 function play(index: number = 0, shuffle: boolean = false) {
-  if (displayedSongs.value.length === 0) return;
+  if (!hasPlayableSongs.value) return;
 
   queueStore.playContext(
     {

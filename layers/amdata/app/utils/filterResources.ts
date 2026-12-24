@@ -20,6 +20,14 @@ export default function filterResources<T extends AmSong | AmAlbum>(
       if (resource.extras.catalogId) return false;
     }
 
+    if (
+      filters.availability.length > 0 &&
+      (resource.type === "songs" || resource.type === "library-songs")
+    ) {
+      const availability = resource.attributes.playParams ? "available" : "unavailable";
+      if (!filters.availability.includes(availability)) return false;
+    }
+
     const rating = resource.attributes.personalRating ?? 0;
     if (selectedRatings.length > 0 && !selectedRatings.includes(rating)) return false;
 

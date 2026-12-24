@@ -50,10 +50,10 @@
           </div>
           <p v-else class="text-sm text-muted">Album not found.</p>
           <div class="flex flex-wrap items-center gap-2">
-            <OMButtonPlay :disabled="!album || !displayedTracks.length" @click="play()" />
+            <OMButtonPlay :disabled="!album || !hasPlayableSongs" @click="play()" />
             <OMButtonSecondary
               icon="lucide:shuffle"
-              :disabled="!album || !displayedTracks.length"
+              :disabled="!album || !hasPlayableSongs"
               @click="play(0, true)"
             />
             <AMFavoriteButton v-if="album" :resource="album" />
@@ -75,6 +75,11 @@
                 v-model="selectedContentRatings"
                 label="Content rating"
                 :items="contentRatingFilter"
+              />
+              <AMControlsFiltersItem
+                v-model="selectedAvailability"
+                label="Availability"
+                :items="availabilityFilter"
               />
               <AMControlsFiltersSection label="Type">
                 <UCheckbox v-model="isUploaded" label="Uploaded" />
@@ -111,7 +116,11 @@
 
 <script lang="ts" setup>
 import { songColumns } from "#layers/amdata/app/lib/controls/columns";
-import { contentRatingFilter, ratingFilter } from "#layers/amdata/app/lib/controls/filters";
+import {
+  availabilityFilter,
+  contentRatingFilter,
+  ratingFilter,
+} from "#layers/amdata/app/lib/controls/filters";
 import { albumSongSorting } from "#layers/amdata/app/lib/controls/sorting";
 import { fetchLibraryAlbum } from "#layers/libdata/app/lib/queries/albums";
 
@@ -141,6 +150,7 @@ const {
   filters,
   selectedRatings,
   selectedContentRatings,
+  selectedAvailability,
   isUploaded,
   changed,
   reset: resetFilters,
@@ -152,10 +162,13 @@ const displayedTracks = computed(() => {
   return sortSongs(filteredSongs, sortBy.value, direction.value);
 });
 
+const hasPlayableSongs = computed(() =>
+  displayedTracks.value.some((song) => song.attributes.playParams),
+);
 const queueStore = useQueueStore();
 
 function play(index: number = 0, shuffle: boolean = false) {
-  if (!album.value || displayedTracks.value.length === 0) return;
+  if (!album.value || !hasPlayableSongs.value) return;
 
   queueStore.playContext(
     {

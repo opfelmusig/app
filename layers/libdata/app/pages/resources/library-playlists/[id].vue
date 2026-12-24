@@ -87,13 +87,10 @@
           </div>
           <p v-else class="text-sm text-muted">Playlist not found.</p>
           <div class="flex flex-wrap items-center gap-2">
-            <OMButtonPlay
-              :disabled="editing || !playlist || !displayedTracks.length"
-              @click="play()"
-            />
+            <OMButtonPlay :disabled="editing || !playlist || !hasPlayableSongs" @click="play()" />
             <OMButtonSecondary
               icon="lucide:shuffle"
-              :disabled="editing || !playlist || !displayedTracks.length"
+              :disabled="editing || !playlist || !hasPlayableSongs"
               @click="play(0, true)"
             />
             <AMFavoriteButton v-if="playlist" :resource="playlist" :disabled="editing" />
@@ -120,6 +117,11 @@
                 v-model="selectedContentRatings"
                 label="Content rating"
                 :items="contentRatingFilter"
+              />
+              <AMControlsFiltersItem
+                v-model="selectedAvailability"
+                label="Availability"
+                :items="availabilityFilter"
               />
               <AMControlsFiltersSection label="Type">
                 <UCheckbox v-model="isUploaded" label="Uploaded" />
@@ -207,7 +209,11 @@
 
 <script lang="ts" setup>
 import { defaultSongColumns, songColumns } from "#layers/amdata/app/lib/controls/columns";
-import { contentRatingFilter, ratingFilter } from "#layers/amdata/app/lib/controls/filters";
+import {
+  availabilityFilter,
+  contentRatingFilter,
+  ratingFilter,
+} from "#layers/amdata/app/lib/controls/filters";
 import { songSearchKeys } from "#layers/amdata/app/lib/controls/search";
 import { defaultSongSorting, type SortingDirection } from "#layers/amdata/app/lib/controls/sorting";
 import { fetchLibraryPlaylist } from "#layers/libdata/app/lib/queries/playlists";
@@ -347,6 +353,7 @@ const {
   filters,
   selectedRatings,
   selectedContentRatings,
+  selectedAvailability,
   isUploaded,
   changed,
   reset: resetFilters,
@@ -366,10 +373,13 @@ const songRows = computed(
     displayedTracks.value.map((song, index) => ({ id: String(index), song })),
 );
 
+const hasPlayableSongs = computed(() =>
+  displayedTracks.value.some((song) => song.attributes.playParams),
+);
 const queueStore = useQueueStore();
 
 function play(index: number = 0, shuffle: boolean = false) {
-  if (editing.value || !playlist.value || displayedTracks.value.length === 0) return;
+  if (editing.value || !playlist.value || !hasPlayableSongs.value) return;
 
   queueStore.playContext(
     {
