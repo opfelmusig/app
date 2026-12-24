@@ -85,6 +85,17 @@
               </AMControlsFiltersSection>
             </AMControlsFilters>
             <AMControlsColumns v-model="columns" :items="songColumns" />
+            <UInput
+              ref="search-input"
+              v-model="search"
+              fixed
+              variant="soft"
+              color="neutral"
+              icon="lucide:search"
+              placeholder="Search..."
+              class="max-w-full shrink-0"
+              :ui="{ base: 'h-9 min-w-0 rounded-xl text-sm' }"
+            />
             <OMMenuButton v-if="menuItems.length" :items="menuItems" class="ml-auto" />
           </div>
         </div>
@@ -129,6 +140,7 @@
 <script lang="ts" setup>
 import { defaultSongColumns, songColumns } from "#layers/amdata/app/lib/controls/columns";
 import { contentRatingFilter, ratingFilter } from "#layers/amdata/app/lib/controls/filters";
+import { songSearchKeys } from "#layers/amdata/app/lib/controls/search";
 import { defaultSongSorting } from "#layers/amdata/app/lib/controls/sorting";
 import {
   fetchCatalogPlaylist,
@@ -180,8 +192,18 @@ const {
   reset: resetFilters,
 } = useFilters();
 
+const search = ref("");
+usePageSearch();
+
+const searchedTracks = useSearch(tracks, search, songSearchKeys);
+watch(id, () => {
+  search.value = "";
+});
+
 const displayedTracks = computed(() => {
-  const filteredTracks = filterResources<AmSong>(tracks.value ?? [], filters.value);
+  const filteredTracks = filterResources<AmSong>(searchedTracks.value, filters.value);
+  if (search.value.trim()) return filteredTracks;
+
   return sortSongs(filteredTracks, sortBy.value, direction.value);
 });
 

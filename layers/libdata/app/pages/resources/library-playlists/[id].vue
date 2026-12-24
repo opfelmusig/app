@@ -126,6 +126,18 @@
               </AMControlsFiltersSection>
             </AMControlsFilters>
             <AMControlsColumns v-model="columns" :disabled="editing" :items="songColumns" />
+            <UInput
+              v-if="!editing"
+              ref="search-input"
+              v-model="search"
+              fixed
+              variant="soft"
+              color="neutral"
+              icon="lucide:search"
+              placeholder="Search..."
+              class="max-w-full shrink-0"
+              :ui="{ base: 'h-9 min-w-0 rounded-xl text-sm' }"
+            />
             <template v-if="editing || playlist?.extras.canEdit">
               <OMButtonSeparator />
               <template v-if="editing">
@@ -196,6 +208,7 @@
 <script lang="ts" setup>
 import { defaultSongColumns, songColumns } from "#layers/amdata/app/lib/controls/columns";
 import { contentRatingFilter, ratingFilter } from "#layers/amdata/app/lib/controls/filters";
+import { songSearchKeys } from "#layers/amdata/app/lib/controls/search";
 import { defaultSongSorting, type SortingDirection } from "#layers/amdata/app/lib/controls/sorting";
 import { fetchLibraryPlaylist } from "#layers/libdata/app/lib/queries/playlists";
 
@@ -281,7 +294,13 @@ function saveOrder() {
   submitOrder(draft);
 }
 
+const search = ref("");
+usePageSearch();
+
+const searchedTracks = useSearch(tracks, search, songSearchKeys);
+
 watch(id, () => {
+  search.value = "";
   orderDraft.value = null;
 });
 
@@ -335,7 +354,8 @@ const {
 
 const displayedTracks = computed(() => {
   if (orderDraft.value) return orderDraft.value.rows.map((row) => row.song);
-  const filteredSongs = filterResources(tracks.value ?? [], filters.value);
+  const filteredSongs = filterResources(searchedTracks.value, filters.value);
+  if (search.value.trim()) return filteredSongs;
 
   return sortSongs(filteredSongs, sortBy.value, direction.value);
 });

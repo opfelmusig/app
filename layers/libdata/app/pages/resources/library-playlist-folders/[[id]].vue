@@ -2,7 +2,7 @@
   <PageWrapper>
     <OMContextMenu :items="resourceMenuItems">
       <header class="flex flex-col gap-4 p-4">
-        <div class="flex h-9 min-w-0 items-center gap-2">
+        <div class="flex min-h-9 min-w-0 flex-wrap items-center gap-2">
           <UTooltip :content="{ side: 'bottom' }" arrow text="Go to parent folder">
             <NuxtLink :to="rawResourceLink('library-playlist-folders', folder?.extras.parentId)">
               <OMButtonTertiary
@@ -24,22 +24,32 @@
               folder?.attributes.name ?? (id === ROOT_FOLDER_ID ? "Playlists" : "Folder not found")
             }}
           </h2>
+          <UInput
+            ref="search-input"
+            v-model="search"
+            fixed
+            variant="soft"
+            color="neutral"
+            icon="lucide:search"
+            placeholder="Search..."
+            class="ml-auto max-w-full shrink-0"
+            :ui="{ base: 'h-9 min-w-0 rounded-xl text-sm' }"
+          />
           <OMMenuButton
             v-if="(folder || id === ROOT_FOLDER_ID) && !folderPending && !folderError"
             :items="folderMenuItems"
-            class="ml-auto"
           />
         </div>
       </header>
     </OMContextMenu>
     <USeparator />
     <AMGridWrapper>
-      <AMGridStatus :is-pending="isPending" :error="error" :resources="children">
-        <AMGrid :items="children" />
+      <AMGridStatus :is-pending :error :total="children.length" :resources="searchedChildren">
+        <AMGrid :items="searchedChildren" />
       </AMGridStatus>
     </AMGridWrapper>
     <AMFooter>
-      <AMFooterCount :count="children?.length" singular="item" />
+      <AMFooterCount :count="searchedChildren.length" singular="item" />
     </AMFooter>
     <MutationPlaylistCreate v-model:open="createPlaylistOpen" :parent="folder" />
     <MutationFolderCreate v-model:open="createFolderOpen" :parent="folder" />
@@ -63,6 +73,10 @@ const {
   staleTime: ms("3h"),
 });
 const { data: children, isPending, error } = useLibraryFolderChildren(id);
+const search = ref("");
+usePageSearch();
+
+const searchedChildren = useSearch(children, search, ["attributes.name"]);
 
 const createPlaylistOpen = ref(false);
 const createFolderOpen = ref(false);
@@ -86,6 +100,7 @@ const folderMenuItems = useResourceMenu(() => folder.value, {
 });
 
 watch(id, () => {
+  search.value = "";
   createPlaylistOpen.value = false;
   createFolderOpen.value = false;
 });
