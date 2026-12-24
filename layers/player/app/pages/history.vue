@@ -34,10 +34,10 @@
       <UTooltip text="Clear history">
         <OMButtonSecondary
           error
-          icon="lucide:trash-2"
+          :icon="confirmingClear ? 'lucide:check' : 'lucide:trash-2'"
           class="ml-auto"
           :disabled="!historyStore.entries.length"
-          @click="historyStore.clear"
+          @click="clearHistory"
         />
       </UTooltip>
     </header>
@@ -84,6 +84,12 @@ const {
 const search = ref("");
 usePageSearch();
 
+const {
+  isPending: confirmingClear,
+  start: requestClear,
+  stop: cancelClear,
+} = useTimeout(3000, { controls: true, immediate: false });
+
 const tracks = computed(() => historyStore.entries.map((entry) => entry.track));
 const searchedSongs = useSearch(tracks, search, songSearchKeys);
 const displayedEntries = computed(() => {
@@ -111,6 +117,13 @@ function play(index = 0, shuffle = false) {
     },
     shuffle,
   );
+}
+
+function clearHistory() {
+  if (!confirmingClear.value) return requestClear();
+
+  cancelClear();
+  historyStore.clear();
 }
 
 function removeFromHistory(_song: AmSong, index: number) {
