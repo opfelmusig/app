@@ -11,6 +11,13 @@
         })
       "
     />
+    <time
+      :aria-hidden="!lineActive"
+      :datetime="`PT${remainingSeconds}S`"
+      class="text-[0.55em] leading-none tracking-normal text-(color:--ui-bg-inverted) tabular-nums"
+    >
+      {{ msToHMS(remainingSeconds * 1000) }}
+    </time>
   </span>
 </template>
 
@@ -41,6 +48,12 @@ const lineActive = computed(
     props.progress >= props.silence.startMs &&
     props.progress <= props.silence.endMs,
 );
+
+const remainingSeconds = computed(() => {
+  if (!lineActive.value) return 0;
+  const nextLineMs = props.silence.startMs + props.silence.durationMs;
+  return Math.ceil((nextLineMs - props.progress) / 1000);
+});
 
 const silenceClass = cva(
   "flex h-9 w-max origin-left items-center gap-2 py-2 transition-all duration-500 ease-in-out",
